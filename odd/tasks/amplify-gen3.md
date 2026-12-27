@@ -79,8 +79,8 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - [x] T2d: Search our database first, with a saved catalog (S7, S14, S15) | worker | commit: 019c759
 - [x] T2e: Two home pages chosen by recent activity (S16) | worker | commit: b6dcd94
 - [x] T2f: Real artists and albums (S17), after T2d | worker | commit: 5130b6b
-- [ ] T2g: Review follow-ups (S19) | commit: pending
-- [ ] T3: Phase 3, Google sign-in (S8, S18) | commit: pending
+- [x] T2g: Review follow-ups (S19) | commit: 978823c
+- [ ] T3: Phase 3, Google sign-in (S8, S18) | commit: b89abee, waiting for a real Google sign-in
 - [ ] T4: Phase 4, catalog (S9) | commit: pending
 - [ ] T5: Phase 5, connect the frontend (S5, S10) | commit: pending
 - [ ] T6: Phase 6, deployment (S3, S11) | commit: pending
