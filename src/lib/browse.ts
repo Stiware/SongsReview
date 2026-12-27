@@ -165,6 +165,45 @@ export function otherSongs<S extends { albumSlug: string | null }>(songs: S[], a
 	return songs.filter((s) => !s.albumSlug || !saved.has(s.albumSlug));
 }
 
+/** A title compared loosely: case, accents and repeated spaces ignored. */
+function titleKey(title: string): string {
+	return title.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Saved songs of an album that its track list leaves out (S19c), in their order: not the same
+ * recording and not the same title (case, accents and spaces ignored) as any track.
+ */
+export function alsoSaved<S extends { mbid: string; title: string }>(
+	songs: S[],
+	tracks: { mbid: string; title: string }[]
+): S[] {
+	const ids = new Set(tracks.map((t) => t.mbid));
+	const titles = new Set(tracks.map((t) => titleKey(t.title)));
+	return songs.filter((s) => !ids.has(s.mbid) && !titles.has(titleKey(s.title)));
+}
+
+/**
+ * Which album a song found in several saved track lists shows (S19d): the most listened of
+ * those albums that are visible (saved and not expired), ties by album id; without one, the
+ * track of the lowest album id and no album. The same rows give the same answer in any order.
+ */
+export function pickSongAlbum<T extends { albumMbid: string }, A extends { mbid: string; listenCount: number }>(
+	tracks: T[],
+	visibleAlbums: A[]
+): { track: T; album: A | null } | null {
+	if (tracks.length === 0) return null;
+	const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+	const candidates = new Set(tracks.map((t) => t.albumMbid));
+	const album =
+		[...visibleAlbums]
+			.filter((a) => candidates.has(a.mbid))
+			.sort((a, b) => b.listenCount - a.listenCount || byId(a.mbid, b.mbid))[0] ?? null;
+	const ordered = [...tracks].sort((a, b) => byId(a.albumMbid, b.albumMbid));
+	const track = (album && ordered.find((t) => t.albumMbid === album.mbid)) || ordered[0];
+	return { track, album };
+}
+
 // ---------------------------------------------------------------- track lists (S17h)
 
 export interface Track {

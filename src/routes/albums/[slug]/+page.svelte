@@ -5,7 +5,7 @@
   import ListenLinks from "$lib/components/ListenLinks.svelte";
   import SongCard from "$lib/components/SongCard.svelte";
   import TrackList from "$lib/components/browse/TrackList.svelte";
-  import { artistPath, formatCount, formatDuration, hasArtistPage, type TrackState } from "$lib/browse";
+  import { alsoSaved, artistPath, formatCount, formatDuration, hasArtistPage, type TrackState } from "$lib/browse";
 
   let { data } = $props();
 
@@ -58,6 +58,15 @@
       {formatCount(state.tracks.length, "song", "songs")}{#if totalLength(state)}, {totalLength(state)}{/if}
     </p>
     <TrackList tracks={state.tracks} albumArtist={album.artist} />
+    {@const extra = alsoSaved(data.songs, state.tracks)}
+    {#if extra.length > 0}
+      <h3 class="popular also">Also saved</h3>
+      <div class="song-list">
+        {#each extra as song (song.mbid)}
+          <SongCard href={song.href} title={song.title} artist={song.artist} coverUrl={song.coverUrl} />
+        {/each}
+      </div>
+    {/if}
   {:else if state.status === "pending"}
     {@render waiting()}
     {@render popular()}
@@ -209,6 +218,10 @@
     font-size: 1rem;
     font-weight: 600;
     color: var(--text-primary);
+  }
+
+  .also {
+    margin-top: 24px;
   }
 
   .song-list {

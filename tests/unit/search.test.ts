@@ -44,6 +44,7 @@ function world(opts: {
 	groups?: ReturnType<typeof group>[];
 	counts?: Record<string, number>;
 	mbStatus?: number;
+	lbStatus?: number;
 	dbTimeoutMs?: number;
 	noStore?: boolean;
 }) {
@@ -60,6 +61,7 @@ function world(opts: {
 			return json({ count: list.length, 'release-groups': list });
 		}
 		if (url.hostname === 'api.listenbrainz.org') {
+			if (opts.lbStatus) return json({}, opts.lbStatus);
 			return json(
 				Object.entries(opts.counts ?? {}).map(([id, n]) => ({ release_group_mbid: id, total_listen_count: n }))
 			);
@@ -136,6 +138,17 @@ test('with no database hit, MusicBrainz is searched and its results are saved wi
 	assert.equal(w.saves.length, 1);
 	assert.equal(w.saves[0].kind, 'album');
 	assert.deepEqual(w.saves[0].items.map((i) => [i.mbid, i.listenCount]), [['y', 900], ['x', 50]]);
+});
+
+test('results found while ListenBrainz is down are shown but not saved with zero listens (S19e)', async () => {
+	for (const lbStatus of [500, 503]) {
+		const w = world({ lbStatus, groups: [group('x', 'Off the Wall', 'Michael Jackson')] });
+		const out = await w.search.search('off the wall', 'album');
+		assert.ok(out.ok);
+		assert.deepEqual(out.items.map((i) => i.mbid), ['x']);
+		await new Promise((r) => setImmediate(r));
+		assert.equal(w.saves.length, 0);
+	}
 });
 
 test('more=1 runs MusicBrainz and adds only what is missing, without repeats', async () => {

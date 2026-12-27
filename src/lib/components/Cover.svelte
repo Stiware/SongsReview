@@ -2,13 +2,16 @@
   // A cover that may be slow or missing (Cover Art Archive redirects and can answer 404).
   // The placeholder sits under the image, so it also shows when the image failed before
   // hydration or JavaScript never runs.
+  // Only the image that failed is hidden, so a new `src` is tried again (S19b).
+  import { showImage } from "./cover";
+
   let { src, alt = "" }: { src: string | null; alt?: string } = $props();
 
-  let failed = $state(false);
+  let failedSrc = $state<string | null>(null);
   let img: HTMLImageElement | undefined = $state();
 
   $effect(() => {
-    if (img && img.complete && img.naturalWidth === 0) failed = true;
+    if (img && src && img.complete && img.naturalWidth === 0) failedSrc = src;
   });
 </script>
 
@@ -18,8 +21,9 @@
     <circle cx="6" cy="18" r="3"/>
     <circle cx="18" cy="16" r="3"/>
   </svg>
-  {#if src && !failed}
-    <img bind:this={img} {src} {alt} loading="lazy" decoding="async" onerror={() => (failed = true)} />
+  {#if src && showImage(src, failedSrc)}
+    {@const shown = src}
+    <img bind:this={img} src={shown} {alt} loading="lazy" decoding="async" onerror={() => (failedSrc = shown)} />
   {/if}
 </span>
 

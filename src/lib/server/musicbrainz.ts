@@ -30,7 +30,8 @@ export interface CatalogDeps {
 	cacheMax?: number;
 	/**
 	 * Called with every fresh MusicBrainz answer (not with cache hits) and each item's
-	 * ListenBrainz listen count (0 when unknown). Errors it throws are ignored.
+	 * ListenBrainz listen count (0 when ListenBrainz has none). Not called when ListenBrainz
+	 * failed, so nothing is saved with made-up zero listens (S19e). Errors it throws are ignored.
 	 */
 	onResults?: (kind: SearchKind, results: { item: SearchItem; listenCount: number }[]) => void;
 }
@@ -341,7 +342,7 @@ export function createCatalog(deps: CatalogDeps = {}) {
 			else ranked = false;
 		}
 		const items = merge(candidates).slice(0, RESULT_LIMIT);
-		if (deps.onResults && items.length > 0) {
+		if (deps.onResults && counts && items.length > 0) {
 			try {
 				deps.onResults(
 					kind,

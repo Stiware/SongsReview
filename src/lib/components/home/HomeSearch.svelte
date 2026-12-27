@@ -6,6 +6,7 @@
   import { goto } from "$app/navigation";
   import Cover from "$lib/components/Cover.svelte";
   import { albumPath, slugify, songPath } from "$lib/browse";
+  import { enterTarget } from "./homeSearch";
 
   /** One saved item from `/api/search?saved=1`; the review fields may be missing. */
   interface SavedItem {
@@ -93,6 +94,8 @@
   function oninput() {
     clearTimeout(timer);
     open = true;
+    // A highlight belongs to the text it was chosen for (S19a).
+    active = -1;
     if (trimmed.length < MIN_CHARS) {
       controller?.abort();
       requestId++;
@@ -127,14 +130,17 @@
         if (count > 0) active = active <= 0 ? count - 1 : active - 1;
         event.preventDefault();
         break;
-      case "Enter":
-        if (showPanel && active >= 0 && items[active]) {
+      case "Enter": {
+        // Only a result of the text in the box now, chosen with the keyboard (S19a).
+        const target = enterTarget({ items, active, answered, query, shown: showPanel });
+        if (target) {
           event.preventDefault();
           open = false;
-          goto(itemHref(items[active]));
+          goto(itemHref(target));
         }
         // Otherwise the form submits to /search?q=.
         break;
+      }
       case "Escape":
         if (open) {
           event.preventDefault();
@@ -190,7 +196,11 @@
     />
   </form>
 
-  <div class="panel" hidden={!showPanel}>
+  <!-- Pressing inside the list keeps the focus in the box: Safari does not focus links on
+       click, so the list would close before the click lands (S19a). Keyboard users never
+       press here, so this needs no key handler. -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="panel" hidden={!showPanel} onmousedown={(event) => event.preventDefault()}>
     <ul id="home-results" role="listbox" aria-label="Saved songs and albums">
       {#each showPanel ? items : [] as item, i (item.kind + item.mbid)}
         <li role="presentation">
@@ -202,7 +212,6 @@
             aria-selected={i === active}
             tabindex="-1"
             href={itemHref(item)}
-            onmouseenter={() => (active = i)}
           >
             <span class="thumb"><Cover src={item.coverUrl} /></span>
             <span class="text">

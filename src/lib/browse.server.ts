@@ -14,6 +14,7 @@ import {
 	hasArtistPage,
 	pageInfo,
 	parseAlbumAddress,
+	pickSongAlbum,
 	songPath,
 	type ArtistPhoto,
 	type PageInfo,
@@ -319,11 +320,11 @@ export interface SongPage {
 export async function getSong(mbid: string): Promise<SongPage | null> {
 	const [songs, tracks] = await Promise.all([
 		read<ItemRow>(items().select(COLUMNS).eq('kind', 'song').eq('mbid', mbid).limit(1)),
-		read<TrackRow>(clients().reader.from('album_tracks').select('*').eq('mbid', mbid).limit(5))
+		read<TrackRow>(clients().reader.from('album_tracks').select('*').eq('mbid', mbid).order('album_mbid').limit(20))
 	]);
 	const song = songs.rows[0];
-	const track = tracks.rows[0];
-	if (!song && !track) return null;
+	const found = tracks.rows.map((row) => ({ ...row, albumMbid: row.album_mbid }));
+	if (!song && found.length === 0) return null;
 
 	let album: AlbumSummary | null = null;
 	if (song?.album_slug && hasArtistPage(song.artist_slug)) {
@@ -333,10 +334,16 @@ export async function getSong(mbid: string): Promise<SongPage | null> {
 		);
 		album = rows[0] ? toAlbum(rows[0]) : null;
 	}
-	if (!album && track) {
-		const row = (await albumById(track.album_mbid)).rows[0];
-		album = row ? toAlbum(row) : null;
+	// Among the track lists that hold it, always the same album: a visible one first (S19d).
+	let visible: AlbumSummary[] = album ? [album] : [];
+	if (!album && found.length > 0) {
+		const ids = [...new Set(found.map((t) => t.albumMbid))];
+		const { rows } = await read<ItemRow>(items().select(COLUMNS).eq('kind', 'album').in('mbid', ids).limit(ids.length));
+		visible = rows.map(toAlbum);
 	}
+	const picked = pickSongAlbum(found, visible);
+	if (!album) album = picked?.album ?? null;
+	const track = picked?.track;
 
 	if (song) {
 		return {
@@ -350,6 +357,7 @@ export async function getSong(mbid: string): Promise<SongPage | null> {
 			lengthMs: track?.length_ms ?? null
 		};
 	}
+	if (!track) return null;
 	// A track of a saved album: its artist page is the album's when the credit starts with it.
 	const sameArtist = !!album && track.artist.toLowerCase().startsWith(album.artist.toLowerCase());
 	return {
