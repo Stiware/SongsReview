@@ -27,12 +27,24 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
   - S12f: Existing design is kept (S5): reuse the current card look, CSS variables, dark mode and English UI copy.
 - S13: "debe quedar en alguna parte uno o varios enlaces para escuchar la canción en diferentes plataformas". A "Listen on" group with Spotify, Apple Music, YouTube, YouTube Music, Deezer and Tidal search links built from title and artist, opening in a new tab. Shown on `/songs/[id]`, `/albums/[slug]` and each search result.
 
+- S14: "buscar primero en lo que ya existe y si no pues pasar a buscar por api". Search goes to our database first:
+  - S14a: A query is looked up in the reviewed works and in a saved catalog. Every word must match the title or the artist, ignoring case and accents; if nothing matches, close spellings are tried. Reviewed works come first, then the most listened.
+  - S14b: If our database has a result of that kind, it is shown and MusicBrainz is not called. A "Search more on MusicBrainz" link (`more=1`, works without JavaScript) runs the full search and adds what is missing, without repeating items. If our database has none, MusicBrainz is searched directly.
+  - S14c: If the database fails or takes more than 3 seconds, search works as before through MusicBrainz.
+  - S14d: `GET /api/search` follows the same rules and accepts `more=1`.
+- S15: "que se guarden almenos unos cuantos albums" and "guardarlos temporalmente en la base de datos":
+  - S15a: Table `catalog_items`: kind, mbid, title, artist, album, cover_url, listen_count, expires_at; unique (kind, mbid). Anyone reads it; only the server writes it. It is separate from `works`, which holds only what users chose.
+  - S15b: MusicBrainz results are saved for 30 days, renewed when found again; expired rows are not shown and are deleted. Saving never delays or breaks the answer.
+  - S15c: A starting catalog that does not expire: ListenBrainz's 1000 most listened albums and 1000 songs, plus the best-known songs and albums of those albums' artists. It is a generated SQL file, safe to run again, under 5 MB.
+  - S15d: "thriller" gives Michael Jackson first for both songs and albums, "yesterday" gives The Beatles, "blinding lights" gives The Weeknd, all without calling MusicBrainz.
+
 ## Tasks
 
 - [x] T1: Phase 1, base (S1-S6) | inline | commit: e90b42c
 - [x] T2: Phase 2, database (S7) | commit: 37854f7
 - [x] T2b: Key works by MusicBrainz id (S7, S9) | inline | commit: 795e56a
 - [x] T2c: MusicBrainz search, real covers and listening links (S5, S12, S13) | worker | commit: 3fc67e2
+- [ ] T2d: Search our database first, with a saved catalog (S7, S14, S15) | worker | commit: pending
 - [ ] T3: Phase 3, Google sign-in (S8) | commit: pending
 - [ ] T4: Phase 4, catalog (S9) | commit: pending
 - [ ] T5: Phase 5, connect the frontend (S5, S10) | commit: pending
@@ -59,3 +71,4 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L17 (T2c evidence): 35 unit tests, `check` and `build` pass. Seen in a browser with `vite preview` (built app with its styles): search, song and album pages, and a phone-width search, where the content overflowed on every page (a bug from the original layout, fixed in `+layout.svelte`). Spotify, Apple Music and Deezer links opened a search for the text; the Tidal page came up blank in the test browser, so it is unconfirmed. After a new file is created, the dev server can keep an empty copy and answer 500 in the browser: save the file again or restart it.
 - L18 (accepted change to S12c): soundtrack albums count as studio albums, since Help! and Purple Rain are tagged so.
 - L19 (open, owner deciding): own song index in Postgres loaded from the MusicBrainz canonical dump, plus a shared search cache in Postgres; the owner asked about keeping the dump in S3. The dump's license, columns and loaded size are not confirmed yet.
+- L20 (owner, verbatim): "lo que quiero mejorar actualmente es la busqueda, es el punto debil de la aplicación y es lo que mucha gente hará ¿el buscador puede partir de las canciones reseñadas? es decir buscar primero en lo que ya existe y si no pues pasar a buscar por api? tambien considero que se guarden almenos unos cuantos albums, no sé si amplify cobra por transaccion ya que pensé en guardarlos temporalmente en la base de datos para optimizar tambien la busqueda". Settles L19: no S3 and no dump; the starting catalog comes from ListenBrainz's public statistics.
