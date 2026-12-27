@@ -57,6 +57,9 @@
   }
 </script>
 
+<!-- Back from Google's page may restore this one as it was left, with the button busy. -->
+<svelte:window onpageshow={(e) => { if (e.persisted) starting = false; }} />
+
 <svelte:head>
   <title>Sign in · SongReview</title>
 </svelte:head>

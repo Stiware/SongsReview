@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
 	AUTH_TIMEOUT_MS,
+	PROFILE_RETRY_MS,
 	createProfileKeeper,
 	latestReviewDate,
 	readUser,
@@ -126,13 +127,31 @@ test('two tabs at once send one insert and both finish without an error', async 
 	assert.equal(inserts.length, 1);
 });
 
-test('a failed insert never throws, and the next page load tries again', async () => {
-	const { k, inserts } = keeper([new Error('down'), 500, 201]);
-	await k.ensure({ id: 'u1', name: 'Ada' }, 'jwt-1');
-	await k.ensure({ id: 'u1', name: 'Ada' }, 'jwt-1');
-	await k.ensure({ id: 'u1', name: 'Ada' }, 'jwt-1');
-	await k.ensure({ id: 'u1', name: 'Ada' }, 'jwt-1');
+test('a failed insert never throws, is logged, and is tried again after a pause', async () => {
+	const inserts: string[] = [];
+	const problems: unknown[] = [];
+	const statuses = [new Error('down'), 500, 201];
+	let now = 0;
+	const k = createProfileKeeper({
+		now: () => now,
+		report: (status) => problems.push(status),
+		async insert(token) {
+			inserts.push(token);
+			const next = statuses.shift() ?? 201;
+			if (next instanceof Error) throw next;
+			return next;
+		}
+	});
+	const load = () => k.ensure({ id: 'u1', name: 'Ada' }, 'jwt-1');
+	await load();
+	await load();
+	assert.equal(inserts.length, 1, 'no second try during the pause');
+	for (let i = 0; i < 3; i++) {
+		now += PROFILE_RETRY_MS;
+		await load();
+	}
 	assert.equal(inserts.length, 3);
+	assert.deepEqual(problems, [0, 500]);
 });
 
 test('a slow insert does not hold the page longer than the time limit', async () => {

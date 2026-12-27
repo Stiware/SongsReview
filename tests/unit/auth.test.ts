@@ -110,3 +110,10 @@ test('sign-in problems are explained in plain words', () => {
 	assert.equal(AUTH_MESSAGES.failed, 'Sign-in with Google did not work. Please try again.');
 	assert.equal(AUTH_MESSAGES.unreachable, "We can't reach the sign-in server right now. Please try again in a moment.");
 });
+
+test('names made only of invisible filler characters give "Listener", as the database requires', () => {
+	for (const c of ['\u034f', '\u115f', '\u1160', '\u17b4', '\u17b5', '\u2800', '\u3164', '\uffa0']) {
+		assert.equal(displayNameFor(c + c), 'Listener', c.charCodeAt(0).toString(16));
+	}
+	assert.equal(displayNameFor('아이유'), '아이유');
+});

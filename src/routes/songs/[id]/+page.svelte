@@ -57,7 +57,7 @@
       </div>
       <div class="actions">
         {#if !page.data.user}
-          <a class="btn primary" href={base + signInHref(page.url.pathname.slice(base.length))}>Sign in to write a review</a>
+          <a class="btn primary" href={base + signInHref(page.url.pathname)}>Sign in to write a review</a>
         {/if}
       </div>
       <div class="listen"><ListenLinks title={song.title} artist={song.artist} /></div>

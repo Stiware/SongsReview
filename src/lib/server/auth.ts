@@ -23,6 +23,7 @@ const limitedFetch: typeof fetch = (input, init) => {
 };
 
 const profiles = createProfileKeeper({
+	report: (status) => console.error(`profile not created: status ${status || 'none'}`),
 	async insert(accessToken, displayName) {
 		const cfg = config();
 		if (!cfg) return 0;

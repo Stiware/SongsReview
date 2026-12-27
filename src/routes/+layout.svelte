@@ -1,6 +1,7 @@
 <script lang="ts">
   import "../app.css";
   import { onMount } from "svelte";
+  import { browser } from "$app/environment";
   import { invalidateAll } from "$app/navigation";
   import { page } from "$app/state";
   import { backend } from "$lib/backend";
@@ -11,8 +12,9 @@
   // Deployed (token mode), Google sends the browser back to the site's root with a single-use
   // code that the client spends as it is created, so every page creates it (S18b). After that
   // exchange the page data is read again, so the header and the home show the new session.
+  // Read before any page mounts: a page may create the client, which cleans the address.
+  const returning = browser && /[?&]amplifygen3_(code|resume)=/.test(location.search);
   onMount(() => {
-    const returning = /[?&]amplifygen3_(code|resume)=/.test(location.search);
     const client = backend();
     if (!client || !returning) return;
     client.auth.getSession().then(({ data }) => {

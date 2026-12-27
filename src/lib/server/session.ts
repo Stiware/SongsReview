@@ -55,6 +55,9 @@ export function readUser(
 	});
 }
 
+/** Pause after a failed profile insert, so an outage does not slow every page. */
+export const PROFILE_RETRY_MS = 30_000;
+
 export interface ProfileKeeperDeps {
 	/**
 	 * Inserts the user's own `profiles` row with this display name, as the user (row level
@@ -62,6 +65,9 @@ export interface ProfileKeeperDeps {
 	 */
 	insert(accessToken: string, displayName: string): Promise<number>;
 	timeoutMs?: number;
+	now?: () => number;
+	/** Told the HTTP status of a failed insert; 0 when there was no answer. */
+	report?: (status: number) => void;
 	/** Users remembered as having a profile in this process. */
 	maxKnown?: number;
 }
@@ -69,23 +75,31 @@ export interface ProfileKeeperDeps {
 /**
  * Creates each user's profile once (S18c): the first page load of a session inserts it; an
  * existing row (409) is left as it is, so later sign-ins never overwrite it. Concurrent loads of
- * one user share one insert. Never throws; a failure is tried again on the next load.
+ * one user share one insert. Never throws; a failure is tried again after a pause.
  */
 export function createProfileKeeper(deps: ProfileKeeperDeps) {
-	const { insert, timeoutMs = AUTH_TIMEOUT_MS, maxKnown = 10_000 } = deps;
+	const { insert, timeoutMs = AUTH_TIMEOUT_MS, now = Date.now, report = () => {}, maxKnown = 10_000 } = deps;
 	const known = new Set<string>();
 	const pending = new Map<string, Promise<void>>();
+	const failedAt = new Map<string, number>();
 
 	async function attempt(user: SessionUser, accessToken: string) {
 		const status = await within(timeoutMs, 0, () => insert(accessToken, user.name));
 		if (status === 201 || status === 409) {
+			failedAt.delete(user.id);
 			known.add(user.id);
 			if (known.size > maxKnown) known.delete(known.values().next().value as string);
+			return;
 		}
+		report(status);
+		failedAt.set(user.id, now());
+		if (failedAt.size > maxKnown) failedAt.delete(failedAt.keys().next().value as string);
 	}
 
 	function ensure(user: SessionUser, accessToken: string): Promise<void> {
 		if (known.has(user.id)) return Promise.resolve();
+		const failed = failedAt.get(user.id);
+		if (failed !== undefined && now() - failed < PROFILE_RETRY_MS) return Promise.resolve();
 		let running = pending.get(user.id);
 		if (!running) {
 			running = attempt(user, accessToken).finally(() => pending.delete(user.id));
