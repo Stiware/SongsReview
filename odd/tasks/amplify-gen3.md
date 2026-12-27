@@ -87,6 +87,11 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
   - S22a: Listen counts are not shown anywhere. They stay in the database only to order search results and "Más famosos".
   - S22b: `/artists` and `/albums` have two parts. "Más reseñados" goes first, on page 1 only: up to 12, by number of reviews, then average, with both shown. An artist's reviews are those of all their songs and albums. Without reviews this part is not shown. "Más famosos" follows, 48 per page as today; it goes second because it is long.
 
+- S23: "creo que al reseñar un album no debería aparecer abajo ya que se pierden, ponlas a la derecha":
+  - S23a: On wide screens the album page has two columns under the album's card: the track list on the left and the reviews, with their form, on the right, both starting at the same height. The page uses the site's full width for it.
+  - S23b: On phones and narrow windows they stack, track list first, and the album's card has a button that goes to the reviews: "Escribe una reseña", or "Ver tu reseña" when there is one, next to the average and the count.
+  - S23c: The song page stays in one column, since nothing comes between the song and its reviews.
+
 ## Tasks
 
 - [x] T1: Phase 1, base (S1-S6) | inline | commit: e90b42c
@@ -99,7 +104,7 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - [x] T2g: Review follow-ups (S19) | commit: 978823c
 - [x] T3: Phase 3, Google sign-in (S8, S18) | worker | commit: b89abee, 189a676, 094dbd5
 - [x] T4: Phases 4 and 5, write and read reviews (S9, S10, S20) | worker | commit: 95448c0
-- [ ] T5: One home, everything in Spanish and two rankings (S16, S21, S22) | worker | commit: pending
+- [ ] T5: One home, everything in Spanish and two rankings (S16, S21, S22, S23) | worker | commit: pending
 - [ ] T6: Phase 6, deployment (S3, S11) | commit: pending
 
 ## Log
@@ -150,3 +155,4 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L44: T4 is on GitHub up to 7714042. Its last commit, a one-line fix, was tried live but not natively reviewed.
 - L45 (owner, verbatim): "2 cosas, en la pagina home esta quedando muy vacía, creo que es mejor que aparezca grande el buscador de canciones y abajo las ultimas canciones reseñadas. la segunda es que aunque el nombre le la aplicación es en ingles creo que toda la pagina y las funcionalides deberían ser en español". Replaces the two homes of L23. "Álbumes populares" (S16c) is the parent's addition against the emptiness; the owner may drop it. Deployment is still waiting for the owner's answer.
 - L46 (owner, verbatim): "no creo que necesitar la cantidad de escuchas ya que estas no se estarán actualizando. y el orden de los artistas y albums considero que lo debes dividir en 2 partes, los más famosos y los más reseñados".
+- L47 (owner, verbatim): "creo que al reseñar un album no debería aparecer abajo ya que se pierden, ponlas a la derecha".
