@@ -104,7 +104,7 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - [x] T2g: Review follow-ups (S19) | commit: 978823c
 - [x] T3: Phase 3, Google sign-in (S8, S18) | worker | commit: b89abee, 189a676, 094dbd5
 - [x] T4: Phases 4 and 5, write and read reviews (S9, S10, S20) | worker | commit: 95448c0
-- [ ] T5: One home, everything in Spanish and two rankings (S16, S21, S22, S23) | worker | commit: pending
+- [x] T5: One home, everything in Spanish and two rankings (S16, S21, S22, S23) | worker | commit: e0322db
 - [ ] T6: Phase 6, deployment (S3, S11) | commit: pending
 
 ## Log
