@@ -279,6 +279,16 @@ export type Database = {
       }
       has_visible_text: { Args: { value: string }; Returns: boolean }
       main_artist: { Args: { value: string }; Returns: string }
+      reviewed_artists: {
+        Args: { max_results?: number }
+        Returns: {
+          average_rating: number
+          cover_url: string
+          name: string
+          review_count: number
+          slug: string
+        }[]
+      }
       save_album_tracks: {
         Args: { album: string; tracks: Json }
         Returns: undefined
