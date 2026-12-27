@@ -90,7 +90,7 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - [x] T2f: Real artists and albums (S17), after T2d | worker | commit: 5130b6b
 - [x] T2g: Review follow-ups (S19) | commit: 978823c
 - [x] T3: Phase 3, Google sign-in (S8, S18) | worker | commit: b89abee, 189a676, 094dbd5
-- [ ] T4: Phases 4 and 5, write and read reviews (S9, S10, S20) | worker | commit: pending
+- [x] T4: Phases 4 and 5, write and read reviews (S9, S10, S20) | worker | commit: 95448c0
 - [ ] T6: Phase 6, deployment (S3, S11) | commit: pending
 
 ## Log
