@@ -271,3 +271,55 @@ test('the server role saves works, once per kind and Deezer id', async () => {
 		sql(`delete from public.works where deezer_id = ${DEEZER_ID + 1} returning id`);
 	}
 });
+
+test("upserts cannot take over another user's review, a work or an admin row", async () => {
+	const upsert = async (user: User, path: string, body: Row) => {
+		const response = await fetch(`${api}/rest/${path}`, {
+			method: 'POST',
+			headers: {
+				apikey: KEY,
+				'content-type': 'application/json',
+				prefer: 'return=representation,resolution=merge-duplicates',
+				authorization: `Bearer ${user.jwt}`
+			},
+			body: JSON.stringify(body)
+		});
+		return response.status;
+	};
+	await withReview(alice, song, async (id) => {
+		const original = review(id);
+		const change = { work_id: song, rating: 1, body: 'x' };
+		assert.equal(
+			await upsert(bob, 'reviews?on_conflict=user_id,work_id', { ...change, user_id: alice.id }),
+			403
+		);
+		assert.equal(await upsert(bob, 'reviews?on_conflict=id', { ...change, id }), 400);
+		assert.equal(
+			await upsert(bob, 'works?on_conflict=kind,deezer_id', {
+				kind: 'song', title: 'x', artist: 'x', artist_slug: 'x', slug: 'x', deezer_id: DEEZER_ID
+			}),
+			403
+		);
+		assert.equal(await upsert(alice, 'admins?on_conflict=user_id', { user_id: alice.id }), 403);
+		assert.deepEqual(review(id), original);
+	});
+});
+
+test("unfiltered writes reach only the caller's rows", async () => {
+	await withReview(alice, song, async (id) => {
+		const original = review(id);
+		await withReview(bob, song, async () => {
+			assert.equal((await call(bob, 'PATCH', 'reviews', { rating: 2 })).body.length, 1);
+			assert.equal((await call(bob, 'DELETE', 'reviews')).body.length, 1);
+		});
+		assert.deepEqual(review(id), original);
+	});
+});
+
+test('embedded reads do not reach sign-in accounts or admins', async () => {
+	for (const path of ['profiles?select=*,user(*)', 'profiles?select=*,users(email)', 'reviews?select=*,admins(*)']) {
+		const reply = await call(alice, 'GET', path);
+		assert.equal(reply.status, 400, JSON.stringify(reply));
+		assert.ok(!JSON.stringify(reply.body).includes('@example.com'));
+	}
+});
