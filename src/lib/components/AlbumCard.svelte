@@ -2,7 +2,7 @@
   import { base } from "$app/paths";
   import Cover from "$lib/components/Cover.svelte";
 
-  // One album in a grid. `detail` (listens, songs) shows only when known.
+  // One album in a grid. `detail` (its reviews) shows only when given.
   let {
     href,
     title,
@@ -68,7 +68,8 @@
   .meta {
     margin-top: 8px;
     font-size: 0.78rem;
-    color: var(--text-tertiary);
+    font-weight: 600;
+    color: var(--star);
   }
 
   @media (max-width: 480px) {

@@ -2,4 +2,4 @@
   import ErrorMessage from "$lib/components/browse/ErrorMessage.svelte";
 </script>
 
-<ErrorMessage what="Album" back="/albums" backLabel="Browse albums" />
+<ErrorMessage missing="Álbum no encontrado" nothing="No hay ningún álbum en esta dirección." back="/albums" backLabel="Ver los álbumes" />

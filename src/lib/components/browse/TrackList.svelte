@@ -14,7 +14,7 @@
 </script>
 
 {#each discs as { disc, list } (disc)}
-  {#if discs.length > 1}<h3 class="disc">Disc {disc}</h3>{/if}
+  {#if discs.length > 1}<h3 class="disc">Disco {disc}</h3>{/if}
   <ol class="tracks">
     {#each list as track (track.position)}
       <li>

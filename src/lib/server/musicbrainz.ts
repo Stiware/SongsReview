@@ -50,10 +50,10 @@ const LISTENBRAINZ = 'https://api.listenbrainz.org/1/popularity/';
 const COVER_ART = 'https://coverartarchive.org/release-group/';
 
 export const MESSAGES = {
-	query: `Query must be 1 to ${QUERY_MAX_LENGTH} characters.`,
-	kind: 'Kind must be "song" or "album".',
-	busy: 'MusicBrainz is busy, try again in a few seconds.',
-	upstream: 'The music search service failed. Please try again later.'
+	query: `La búsqueda debe tener entre 1 y ${QUERY_MAX_LENGTH} caracteres.`,
+	kind: 'El tipo debe ser "song" o "album".',
+	busy: 'MusicBrainz está ocupado. Inténtalo de nuevo en unos segundos.',
+	upstream: 'El servicio de búsqueda de música falló. Inténtalo de nuevo más tarde.'
 } as const;
 
 const BUSY = { ok: false, status: 503, message: MESSAGES.busy } as const;

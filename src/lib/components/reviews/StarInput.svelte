@@ -1,7 +1,8 @@
 <script lang="ts">
   // A 1 to 5 rating as real radio buttons styled as stars (S20a): arrow keys move between them,
-  // screen readers read "N stars", and the chosen value shows in words. The stars and the words
+  // screen readers read "N estrellas", and the chosen value shows in words. The stars and the words
   // follow the checked radio through CSS, so they work without JavaScript too.
+  import { ratingText } from "$lib/format";
   import { RATINGS } from "$lib/reviews";
 
   let {
@@ -15,18 +16,18 @@
 </script>
 
 <fieldset class="star-input" aria-describedby={error ? errorId : undefined}>
-  <legend>Your rating</legend>
+  <legend>Tu calificación</legend>
   <div class="row">
     {#each RATINGS as n (n)}
       <label class="star">
         <input type="radio" name="rating" value={String(n)} bind:group={selected} required />
         <span class="glyph" aria-hidden="true">★</span>
-        <span class="sr">{n} {n === 1 ? "star" : "stars"}</span>
+        <span class="sr">{n} {n === 1 ? "estrella" : "estrellas"}</span>
       </label>
     {/each}
     <span class="value" aria-hidden="true">
-      <span class="v0">No rating yet</span>
-      {#each RATINGS as n (n)}<span class="v{n}">{n} out of 5</span>{/each}
+      <span class="v0">Sin calificación</span>
+      {#each RATINGS as n (n)}<span class="v{n}">{ratingText(n)}</span>{/each}
     </span>
   </div>
   {#if error}<p class="error" id={errorId}>{error}</p>{/if}

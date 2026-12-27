@@ -1,46 +1,36 @@
-// Which home a visitor gets (S16a). Run with `node --test src/lib/home.test.ts`.
+// The one home (S16b, S16c): how many reviews and popular albums it shows. Run with
+// `pnpm run test:unit`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseHome, pickReviewOfTheDay, RECENT_REVIEW_MS } from '../../src/lib/home.ts';
+import * as home from '../../src/lib/home.ts';
 
-const now = new Date('2026-12-27T12:00:00.000Z');
-const DAY = 24 * 60 * 60 * 1000;
+const { HOME_LATEST, HOME_POPULAR, POPULAR_READ, pickPopularAlbums } = home;
 
-test('five days are 432000000 ms', () => {
-	assert.equal(RECENT_REVIEW_MS, 5 * DAY);
+test('the home shows the latest 4 reviews and 6 popular albums', () => {
+	assert.equal(HOME_LATEST, 4);
+	assert.equal(HOME_POPULAR, 6);
+	assert.ok(POPULAR_READ > HOME_POPULAR);
 });
 
-test('no review (signed out or never reviewed) gets search first', () => {
-	assert.equal(chooseHome(null, now), 'search');
+test('the review journal, the review of the day and the 5-day rule are gone', () => {
+	for (const name of ['chooseHome', 'pickReviewOfTheDay', 'pickHomeReviews', 'RECENT_REVIEW_MS']) {
+		assert.equal(name in home, false, name);
+	}
 });
 
-test('a review written just now gets the journal', () => {
-	assert.equal(chooseHome(new Date(now.getTime()), now), 'journal');
+const album = (mbid: string) => ({ mbid, title: mbid });
+
+test('popular albums leave out the reviewed ones and keep the most listened first', () => {
+	const albums = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'].map(album);
+	assert.deepEqual(
+		pickPopularAlbums(albums, new Set(['b', 'e'])).map((a) => a.mbid),
+		['a', 'c', 'd', 'f', 'g', 'h']
+	);
 });
 
-test('a review exactly 5 days old still gets the journal', () => {
-	assert.equal(chooseHome(new Date(now.getTime() - 5 * DAY), now), 'journal');
-});
-
-test('a review 5 days and 1 ms old gets search first', () => {
-	assert.equal(chooseHome(new Date(now.getTime() - 5 * DAY - 1), now), 'search');
-});
-
-test('a review dated in the future counts as recent', () => {
-	assert.equal(chooseHome(new Date(now.getTime() + DAY), now), 'journal');
-});
-
-test('an invalid date gets search first', () => {
-	assert.equal(chooseHome(new Date('not a date'), now), 'search');
-});
-
-const r = (id: number, rating: number) => ({ id, rating });
-
-test('review of the day: the first 5-star review that is not the newest', () => {
-	assert.equal(pickReviewOfTheDay([r(1, 5), r(2, 4), r(3, 5), r(4, 5)])?.id, 3);
-});
-
-test('review of the day: none when only the newest has 5 stars, or no reviews', () => {
-	assert.equal(pickReviewOfTheDay([r(1, 5), r(2, 4)]), null);
-	assert.equal(pickReviewOfTheDay([]), null);
+test('popular albums are at most 6, and fewer when that is all there is', () => {
+	const albums = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(album);
+	assert.equal(pickPopularAlbums(albums, new Set()).length, 6);
+	assert.deepEqual(pickPopularAlbums(albums.slice(0, 3), new Set(['a'])).map((a) => a.mbid), ['b', 'c']);
+	assert.deepEqual(pickPopularAlbums([], new Set()), []);
 });

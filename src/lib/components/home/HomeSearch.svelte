@@ -1,11 +1,12 @@
 <script lang="ts">
-  // The big search box of the search-first home (S16c). While typing it lists what our
+  // The big search box of the home (S16a, S16d). While typing it lists what our
   // database already has (`/api/search?saved=1`, never MusicBrainz); Enter without a chosen
   // result, or no JavaScript at all, opens the full `/search?q=` page.
   import { base } from "$app/paths";
   import { goto } from "$app/navigation";
   import Cover from "$lib/components/Cover.svelte";
   import { albumPath, slugify, songPath } from "$lib/browse";
+  import { kindLabel, reviewSummary } from "$lib/format";
   import { enterTarget } from "./homeSearch";
 
   /** One saved item from `/api/search?saved=1`; the review fields may be missing. */
@@ -44,10 +45,10 @@
     !showPanel
       ? ""
       : status === "failed"
-        ? "Saved results are not available. Search more on MusicBrainz instead."
+        ? "Los resultados guardados no están disponibles. Puedes buscar en MusicBrainz."
         : items.length === 0
-          ? "No saved songs or albums match yet."
-          : `${items.length} ${items.length === 1 ? "result" : "results"}. Use the arrow keys to choose one.`
+          ? "Todavía no hay canciones ni álbumes guardados que coincidan."
+          : `${items.length} ${items.length === 1 ? "resultado" : "resultados"}. Usa las flechas para elegir uno.`
   );
 
   // Abandon any pending wait or request when the page goes away.
@@ -160,30 +161,28 @@
   }
 
   function detail(item: SavedItem) {
-    return `${item.artist} · ${item.kind === "song" ? "Song" : "Album"}`;
+    return `${item.artist} · ${kindLabel(item.kind)}`;
   }
 
   function reviewsLabel(item: SavedItem): string | null {
     if (item.reviewCount === undefined) return null;
-    if (item.reviewCount === 0) return "Not reviewed yet";
-    const count = `${item.reviewCount} ${item.reviewCount === 1 ? "review" : "reviews"}`;
-    return typeof item.averageRating === "number" ? `★ ${item.averageRating.toFixed(1)}, ${count}` : count;
+    return reviewSummary(item.reviewCount, typeof item.averageRating === "number" ? item.averageRating : null);
   }
 </script>
 
 <div class="home-search" {onfocusout}>
   <form class="search" class:open={showPanel} role="search" method="GET" action="{base}/search">
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
       <circle cx="11" cy="11" r="8"/>
       <path d="m21 21-4.3-4.3"/>
     </svg>
-    <label class="sr" for="home-q">Search songs, artists, albums</label>
+    <label class="sr" for="home-q">Buscar canciones, artistas o álbumes</label>
     <input
       id="home-q"
       type="search"
       name="q"
       autocomplete="off"
-      placeholder="Song, album or artist"
+      placeholder="Canción, álbum o artista"
       role="combobox"
       aria-autocomplete="list"
       aria-controls="home-results"
@@ -201,7 +200,7 @@
        press here, so this needs no key handler. -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="panel" hidden={!showPanel} onmousedown={(event) => event.preventDefault()}>
-    <ul id="home-results" role="listbox" aria-label="Saved songs and albums">
+    <ul id="home-results" role="listbox" aria-label="Canciones y álbumes guardados">
       {#each showPanel ? items : [] as item, i (item.kind + item.mbid)}
         <li role="presentation">
           <a
@@ -226,9 +225,9 @@
       {/each}
     </ul>
     {#if status === "done" && items.length === 0}
-      <p class="empty">Nothing saved matches “{answered}” yet.</p>
+      <p class="empty">Todavía no hay nada guardado que coincida con «{answered}».</p>
     {/if}
-    <a class="more" class:alone={status === "failed" || items.length === 0} href={moreHref}>Search more on MusicBrainz</a>
+    <a class="more" class:alone={status === "failed" || items.length === 0} href={moreHref}>Buscar más en MusicBrainz</a>
   </div>
 
   <p class="sr" role="status" aria-live="polite">{announcement}</p>
@@ -247,20 +246,20 @@
 
   .search svg {
     position: absolute;
-    left: 18px;
+    left: 20px;
     color: var(--text-tertiary);
     pointer-events: none;
   }
 
   .search input {
     width: 100%;
-    min-height: 60px;
-    padding: 10px 16px 10px 50px;
+    min-height: 68px;
+    padding: 10px 18px 10px 56px;
     border: 2px solid var(--primary-light);
     border-radius: 16px;
     background: var(--bg-card);
     font: inherit;
-    font-size: 1.1rem;
+    font-size: 1.25rem;
     color: var(--text-primary);
   }
 
@@ -392,6 +391,14 @@
     }
     .reviews {
       grid-column: 2;
+    }
+    .search input {
+      min-height: 60px;
+      font-size: 1.1rem;
+      padding-left: 50px;
+    }
+    .search svg {
+      left: 18px;
     }
   }
 </style>

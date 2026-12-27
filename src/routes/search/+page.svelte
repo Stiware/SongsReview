@@ -9,16 +9,16 @@
   const moreHref = $derived(`${page.url.pathname}?${new URLSearchParams({ q: data.q, more: "1" })}`);
 
   const sections = [
-    { id: "songs", label: "Songs", grid: false },
-    { id: "albums", label: "Albums", grid: true }
+    { id: "songs", label: "Canciones", none: "No encontramos canciones", searching: "Buscando canciones…", grid: false },
+    { id: "albums", label: "Álbumes", none: "No encontramos álbumes", searching: "Buscando álbumes…", grid: true }
   ] as const;
 </script>
 
 <svelte:head>
-  <title>{data.q ? `${data.q} - Search` : "Search"} - SongReview</title>
+  <title>{data.q ? `${data.q} · Buscar` : "Buscar"} · SongReview</title>
 </svelte:head>
 
-{#snippet outcome(out: MusicSearchOutcome, label: string, grid: boolean)}
+{#snippet outcome(out: MusicSearchOutcome, label: string, none: string, grid: boolean)}
   {#if out.ok && out.items.length > 0}
     <div class={grid ? "album-grid" : "song-list"}>
       {#each out.items as item (item.mbid)}
@@ -26,18 +26,18 @@
       {/each}
     </div>
     {#if out.warning}
-      <p class="more" role="status">Showing saved results only. {out.warning} <a href={moreHref} data-sveltekit-reload>Try again</a></p>
+      <p class="more" role="status">Solo mostramos resultados guardados. {out.warning} <a href={moreHref} data-sveltekit-reload>Reintentar</a></p>
     {:else if out.source === "database"}
-      <p class="more"><a href={moreHref}>Search more on MusicBrainz</a></p>
+      <p class="more"><a href={moreHref}>Buscar más en MusicBrainz</a></p>
     {/if}
   {:else if out.ok}
     <p class="notice" role="status">
-      No {label.toLowerCase()} found for “{data.q}”. Try adding the artist's name, for example “yesterday beatles”.
+      {none} para «{data.q}». Prueba a añadir el nombre del artista, por ejemplo «yesterday beatles».
     </p>
   {:else if out.status === 503}
     <p class="notice error" role="alert">
       {label}: {out.message}
-      <a href={page.url.pathname + page.url.search} data-sveltekit-reload>Try again</a>
+      <a href={page.url.pathname + page.url.search} data-sveltekit-reload>Reintentar</a>
     </p>
   {:else}
     <p class="notice error" role="alert">{label}: {out.message}</p>
@@ -46,12 +46,12 @@
 
 <div class="search-page">
   <div class="page-header">
-    <h1>Search</h1>
+    <h1>Buscar</h1>
     {#if data.state === "empty"}
-      <p>Type a song, artist or album in the search box above.</p>
+      <p>Escribe una canción, un artista o un álbum en el buscador de arriba.</p>
     {:else}
-      <p>Results for “{data.q}”</p>
-      <p class="tip">Tip: add the artist's name to find the right song, for example “yesterday beatles”.</p>
+      <p>Resultados de «{data.q}»</p>
+      <p class="tip">Consejo: añade el nombre del artista para dar con la canción correcta, por ejemplo «yesterday beatles».</p>
     {/if}
   </div>
 
@@ -62,11 +62,11 @@
       <section aria-labelledby="{section.id}-heading">
         <h2 id="{section.id}-heading">{section.label}</h2>
         {#await data[section.id]}
-          <p class="notice" role="status">Searching {section.label.toLowerCase()}…</p>
+          <p class="notice" role="status">{section.searching}</p>
         {:then out}
-          {@render outcome(out, section.label, section.grid)}
+          {@render outcome(out, section.label, section.none, section.grid)}
         {:catch}
-          <p class="notice error" role="alert">{section.label}: the search failed. Please try again later.</p>
+          <p class="notice error" role="alert">{section.label}: la búsqueda falló. Vuelve a intentarlo más tarde.</p>
         {/await}
       </section>
     {/each}

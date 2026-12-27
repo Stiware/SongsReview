@@ -1,5 +1,5 @@
-// The server's view of the signed-in user (S18b-S18d). Pure: the auth reader, the profile
-// insert and the review read are injected, so `node --test` can load this file.
+// The server's view of the signed-in user (S18b, S18c). Pure: the auth reader and the profile
+// insert are injected, so `node --test` can load this file.
 
 import { displayNameFor } from '../auth.ts';
 
@@ -8,7 +8,7 @@ export const AUTH_TIMEOUT_MS = 3000;
 
 export interface SessionUser {
 	id: string;
-	/** The display name: the Google name, trimmed, or "Listener". */
+	/** The display name: the Google name, trimmed, or "Oyente". */
 	name: string;
 	/** Server side only; never sent to the page. */
 	email?: string;
@@ -109,18 +109,4 @@ export function createProfileKeeper(deps: ProfileKeeperDeps) {
 	}
 
 	return { ensure };
-}
-
-/**
- * The user's latest review date (S18d), or `null` when there is none or the read fails, is
- * slow or answers something that is not a date: the home then shows search first.
- */
-export async function latestReviewDate(
-	read: () => Promise<string | null>,
-	timeoutMs = AUTH_TIMEOUT_MS
-): Promise<Date | null> {
-	const value = await within(timeoutMs, null, read);
-	if (typeof value !== 'string') return null;
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? null : date;
 }

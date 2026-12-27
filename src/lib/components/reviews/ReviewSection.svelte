@@ -1,6 +1,6 @@
 <script lang="ts">
   // Reviews of a song or album (S20a-S20d): the form, the reader's own review first with
-  // "Edit" and "Delete", then everyone's, newest first. Forms are SvelteKit form actions that
+  // "Editar" and "Eliminar", then everyone's, newest first. Forms are SvelteKit form actions that
   // also work without JavaScript; editing (`?edit`) and confirming a delete (`?delete=<id>`) are
   // plain links, so they work without it too. Text is shown as text, line breaks kept.
   import { enhance } from "$app/forms";
@@ -8,6 +8,7 @@
   import { page } from "$app/state";
   import { signInHref } from "$lib/auth";
   import Stars from "$lib/components/home/Stars.svelte";
+  import { countText, formatAverage, formatNumber } from "$lib/format";
   import { MAX_REVIEW_LENGTH, REVIEW_MESSAGES, textLength, type ReviewView } from "$lib/reviews";
   import StarInput from "./StarInput.svelte";
 
@@ -54,30 +55,28 @@
   $effect(() => {
     if (confirming && confirmBox) confirmBox.focus();
   });
-
-  const formatAverage = (n: number) => n.toFixed(1);
 </script>
 
 <section class="reviews" id="reviews" aria-labelledby="{id}-title">
   <div class="head">
-    <h2 id="{id}-title">Reviews</h2>
+    <h2 id="{id}-title">Reseñas</h2>
     {#if reviews.average !== null}
       <p class="summary">
         <Stars rating={Math.round(reviews.average)} />
-        <span><strong>{formatAverage(reviews.average)}</strong> average from {reviews.count} {reviews.count === 1 ? "review" : "reviews"}</span>
+        <span><strong>{formatAverage(reviews.average)}</strong> de promedio en {countText(reviews.count, "review")}</span>
       </p>
     {/if}
   </div>
 
   {#if confirming}
     <div class="confirm" id="confirm-delete" role="group" aria-labelledby="{id}-confirm" tabindex="-1" bind:this={confirmBox}>
-      <p id="{id}-confirm"><strong>Delete {confirming.mine ? "your review" : `the review by ${confirming.author}`}?</strong> This can't be undone.</p>
+      <p id="{id}-confirm"><strong>¿Eliminar {confirming.mine ? "tu reseña" : `la reseña de ${confirming.author}`}?</strong> No se puede deshacer.</p>
       <div class="buttons">
         <form method="POST" action="?/delete" use:enhance>
           <input type="hidden" name="review" value={confirming.id} />
-          <button class="btn danger" type="submit">Delete review</button>
+          <button class="btn danger" type="submit">Eliminar reseña</button>
         </form>
-        <a class="btn" href="{path}#reviews">Cancel</a>
+        <a class="btn" href="{path}#reviews">Cancelar</a>
       </div>
     </div>
   {/if}
@@ -88,16 +87,16 @@
 
   {#if showForm}
     <form class="write" id="review-form" method="POST" action="?/write" use:enhance>
-      <h3>{mine ? "Edit your review" : `Write a review of ${title}`}</h3>
+      <h3>{mine ? "Edita tu reseña" : `Escribe una reseña de ${title}`}</h3>
       {#if writeResult}
         <p class="message" role="alert">
           {writeResult.message}
-          {#if !user}<a href={base + signInHref(path)}>Sign in</a>{/if}
+          {#if !user}<a href={base + signInHref(path)}>Iniciar sesión</a>{/if}
         </p>
       {/if}
       {#if replacing}<input type="hidden" name="edit" value="1" />{/if}
       <StarInput value={savedRating} error={writeResult?.errors?.rating ?? null} errorId="{id}-rating-error" />
-      <label class="label" for="{id}-body">Your review</label>
+      <label class="label" for="{id}-body">Tu reseña</label>
       <textarea
         id="{id}-body"
         name="body"
@@ -107,39 +106,39 @@
         aria-invalid={writeResult?.errors?.body ? "true" : undefined}
         aria-describedby="{id}-count{writeResult?.errors?.body ? ` ${id}-body-error` : ''}"
       ></textarea>
-      <p class="count" class:over={length > MAX_REVIEW_LENGTH} id="{id}-count">{length} / {MAX_REVIEW_LENGTH} characters</p>
+      <p class="count" class:over={length > MAX_REVIEW_LENGTH} id="{id}-count">{formatNumber(length)} / {formatNumber(MAX_REVIEW_LENGTH)} caracteres</p>
       {#if writeResult?.errors?.body}<p class="error" id="{id}-body-error">{writeResult.errors.body}</p>{/if}
       <div class="buttons">
-        <button class="btn primary" type="submit">{mine ? "Save changes" : "Post review"}</button>
-        {#if mine}<a class="btn" href="{path}#reviews">Cancel</a>{/if}
+        <button class="btn primary" type="submit">{mine ? "Guardar cambios" : "Publicar reseña"}</button>
+        {#if mine}<a class="btn" href="{path}#reviews">Cancelar</a>{/if}
       </div>
     </form>
   {:else if !user}
-    <p class="cta"><a class="btn primary" href={base + signInHref(path)}>Sign in to write a review</a></p>
+    <p class="cta"><a class="btn primary" href={base + signInHref(path)}>Inicia sesión para escribir una reseña</a></p>
   {/if}
 
   {#if reviews.unavailable}
-    <p class="empty" role="status">Reviews can't be loaded right now. Please try again in a few seconds.</p>
+    <p class="empty" role="status">No pudimos cargar las reseñas. Vuelve a intentarlo en unos segundos.</p>
   {:else if reviews.reviews.length === 0}
-    <p class="empty">No reviews yet.{#if user} Be the first.{/if}</p>
+    <p class="empty">Todavía no hay reseñas.{#if user}{" "}¡Escribe la primera!{/if}</p>
   {:else}
     <ul class="list">
       {#each reviews.reviews as review (review.id)}
         <li>
-          <article class="review" class:mine={review.mine} aria-label="Review by {review.mine ? 'you' : review.author}">
+          <article class="review" class:mine={review.mine} aria-label={review.mine ? "Tu reseña" : `Reseña de ${review.author}`}>
             <header>
               <span class="avatar" aria-hidden="true">{review.initial}</span>
               <span class="who">
-                <strong>{review.author}</strong>{#if review.mine}<span class="tag">Your review</span>{/if}
-                <span class="date"><time datetime={review.iso}>{review.when}</time>{#if review.edited} · edited{/if}</span>
+                <strong>{review.author}</strong>{#if review.mine}<span class="tag">Tu reseña</span>{/if}
+                <span class="date"><time datetime={review.iso}>{review.when}</time>{#if review.edited} · editada{/if}</span>
               </span>
               <Stars rating={review.rating} />
             </header>
             <p class="body">{review.body}</p>
             {#if review.mine || review.canDelete}
               <div class="tools">
-                {#if review.mine}<a href="{path}?edit=1#review-form">Edit<span class="sr"> your review</span></a>{/if}
-                {#if review.canDelete}<a href="{path}?delete={review.id}#confirm-delete">Delete<span class="sr"> {review.mine ? "your review" : `the review by ${review.author}`}</span></a>{/if}
+                {#if review.mine}<a href="{path}?edit=1#review-form">Editar<span class="sr">{" "}tu reseña</span></a>{/if}
+                {#if review.canDelete}<a href="{path}?delete={review.id}#confirm-delete">Eliminar<span class="sr">{" "}{review.mine ? "tu reseña" : `la reseña de ${review.author}`}</span></a>{/if}
               </div>
             {/if}
           </article>
@@ -152,6 +151,13 @@
 <style>
   .reviews {
     margin-top: 32px;
+  }
+
+  /* `#reviews`, `?edit` and `?delete` land below the sticky header, not under it. */
+  .reviews,
+  .write,
+  .confirm {
+    scroll-margin-top: 88px;
   }
 
   .head {
@@ -372,6 +378,8 @@
   }
 
   .tag {
+    display: inline-block;
+    white-space: nowrap;
     margin-left: 8px;
     padding: 2px 8px;
     border-radius: 20px;

@@ -147,9 +147,98 @@ export function formatDuration(ms: number | null | undefined): string | null {
 	return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-const NUMBER = new Intl.NumberFormat('en');
-export function formatCount(n: number, one: string, many: string): string {
-	return `${NUMBER.format(n)} ${n === 1 ? one : many}`;
+// ---------------------------------------------------------------- most reviewed (S22b)
+
+/** Most reviewed albums or artists shown above the most famous, on the first page only. */
+export const REVIEWED_LIMIT = 12;
+
+/** A row of the `work_ratings` view. */
+export interface RatingRow {
+	work_id: number;
+	review_count: number | string;
+	average_rating: number | string | null;
+}
+
+/** The `works` columns a reviewed album needs. */
+export interface ReviewedWorkRow {
+	id: number;
+	mbid: string;
+	slug: string;
+	title: string;
+	artist: string;
+	cover_url: string | null;
+}
+
+export interface ReviewedAlbum {
+	mbid: string;
+	title: string;
+	artist: string;
+	coverUrl: string | null;
+	href: string;
+	reviewCount: number;
+	average: number | null;
+}
+
+const averageOf = (value: number | string | null) => (value === null || value === '' ? null : Number(value));
+
+/**
+ * Reviewed albums from their ratings and `works` rows (so an album stays listed after its
+ * catalog row expires): most reviews first, then the best average, at most 12. A rating
+ * without its works row is left out.
+ */
+export function reviewedAlbums(ratings: RatingRow[], works: ReviewedWorkRow[]): ReviewedAlbum[] {
+	const byId = new Map(works.map((w) => [Number(w.id), w]));
+	const list: ReviewedAlbum[] = [];
+	for (const r of ratings) {
+		const w = byId.get(Number(r.work_id));
+		if (!w) continue;
+		list.push({
+			mbid: w.mbid,
+			title: w.title,
+			artist: w.artist,
+			coverUrl: w.cover_url ?? null,
+			href: albumPath(w.slug, w.mbid),
+			reviewCount: Number(r.review_count) || 0,
+			average: averageOf(r.average_rating)
+		});
+	}
+	return list
+		.sort((a, b) => b.reviewCount - a.reviewCount || (b.average ?? 0) - (a.average ?? 0))
+		.slice(0, REVIEWED_LIMIT);
+}
+
+/** A row of `reviewed_artists(max_results)`. */
+export interface ReviewedArtistRow {
+	slug: string;
+	name: string;
+	cover_url: string | null;
+	review_count: number | string;
+	average_rating: number | string | null;
+}
+
+export interface ReviewedArtist {
+	slug: string;
+	name: string;
+	/** The credited Wikimedia photo, else the cover of what was reviewed. */
+	imageUrl: string | null;
+	href: string;
+	reviewCount: number;
+	average: number | null;
+}
+
+/** Reviewed artists in the database's order, at most 12, only those with a page of their own. */
+export function reviewedArtists(rows: ReviewedArtistRow[]): ReviewedArtist[] {
+	return rows
+		.filter((r) => hasArtistPage(r.slug))
+		.slice(0, REVIEWED_LIMIT)
+		.map((r) => ({
+			slug: r.slug,
+			name: r.name,
+			imageUrl: artistPhoto(r.slug)?.imageUrl ?? r.cover_url ?? null,
+			href: artistPath(r.slug),
+			reviewCount: Number(r.review_count) || 0,
+			average: averageOf(r.average_rating)
+		}));
 }
 
 /** Saved songs of an artist whose album is not among the artist's saved albums. */

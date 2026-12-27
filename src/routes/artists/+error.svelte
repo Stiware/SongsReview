@@ -2,4 +2,4 @@
   import ErrorMessage from "$lib/components/browse/ErrorMessage.svelte";
 </script>
 
-<ErrorMessage what="Artist" back="/artists" backLabel="Browse artists" />
+<ErrorMessage missing="Artista no encontrado" nothing="No hay ningún artista en esta dirección." back="/artists" backLabel="Ver los artistas" />

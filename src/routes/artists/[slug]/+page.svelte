@@ -3,7 +3,7 @@
   import AlbumCard from "$lib/components/AlbumCard.svelte";
   import Cover from "$lib/components/Cover.svelte";
   import SongCard from "$lib/components/SongCard.svelte";
-  import { formatCount } from "$lib/browse";
+  import { countText } from "$lib/format";
 
   let { data } = $props();
 
@@ -16,34 +16,30 @@
 
 <div class="artist-detail">
   <div class="back-link">
-    <a href="{base}/artists">&larr; All Artists</a>
+    <a href="{base}/artists">&larr; Todos los artistas</a>
   </div>
   <div class="artist-hero">
-    <span class="image"><Cover src={artist.photo?.imageUrl ?? artist.coverUrl} alt={artist.photo ? artist.name : ""} /></span>
+    <span class="image"><Cover src={artist.photo?.imageUrl ?? artist.coverUrl} alt={artist.photo ? `Foto de ${artist.name}` : ""} /></span>
     <div class="info">
       <h1>{artist.name}</h1>
       <div class="stats">
-        <span>{formatCount(artist.albumCount, "saved album", "saved albums")}</span>
+        <span>{countText(artist.albumCount, "savedAlbum")}</span>
         <span aria-hidden="true">&middot;</span>
-        <span>{formatCount(artist.songCount, "saved song", "saved songs")}</span>
-        {#if artist.listenCount > 0}
-          <span aria-hidden="true">&middot;</span>
-          <span>{formatCount(artist.listenCount, "listen", "listens")}</span>
-        {/if}
+        <span>{countText(artist.songCount, "savedSong")}</span>
       </div>
       {#if artist.photo}
         <p class="credit">
-          <a href={artist.photo.credit} target="_blank" rel="noopener noreferrer">Photo: Wikimedia Commons<span class="visually-hidden"> (opens in a new tab)</span></a>
+          <a href={artist.photo.credit} target="_blank" rel="noopener noreferrer">Foto: Wikimedia Commons<span class="visually-hidden">{" "}(se abre en una pestaña nueva)</span></a>
         </p>
       {:else if artist.coverUrl}
-        <p class="credit">Picture: cover of their most listened album</p>
+        <p class="credit">Imagen: portada de su álbum más escuchado</p>
       {/if}
     </div>
   </div>
 
   {#if data.albums.length > 0}
     <section class="albums-section" aria-labelledby="albums-title">
-      <h2 id="albums-title">Albums</h2>
+      <h2 id="albums-title">Álbumes</h2>
       <div class="album-grid">
         {#each data.albums as album (album.mbid)}
           <AlbumCard
@@ -51,7 +47,6 @@
             title={album.title}
             artist={album.artist}
             coverUrl={album.coverUrl}
-            detail={album.listenCount > 0 ? formatCount(album.listenCount, "listen", "listens") : null}
           />
         {/each}
       </div>
@@ -60,7 +55,7 @@
 
   {#if data.others.length > 0}
     <section class="songs-section" aria-labelledby="songs-title">
-      <h2 id="songs-title">{data.albums.length > 0 ? "Other songs" : "Songs"}</h2>
+      <h2 id="songs-title">{data.albums.length > 0 ? "Otras canciones" : "Canciones"}</h2>
       <div class="song-list">
         {#each data.others as song (song.mbid)}
           <SongCard href={song.href} title={song.title} artist={song.artist} album={song.album} coverUrl={song.coverUrl} />

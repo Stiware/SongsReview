@@ -19,15 +19,7 @@ import {
 	type WorkKind
 } from '$lib/server/reviews';
 import { FEED_COLUMNS, REVIEW_MESSAGES, type FeedRow } from '$lib/reviews';
-import {
-	HOME_FEED_LIMIT,
-	HOME_FIVE_STAR_LIMIT,
-	HOME_LATEST,
-	pickHomeReviews,
-	toHomeReview,
-	type HomeReview,
-	type HomeView
-} from '$lib/home';
+import { HOME_LATEST, toHomeReview, type HomeReview } from '$lib/home';
 
 const TIMEOUT_MS = 5000;
 /** Most reviews a song or album page lists; the count and average cover all of them. */
@@ -209,28 +201,22 @@ export async function reviewsOf(kind: WorkKind, mbid: string, locals: App.Locals
 	}
 }
 
-/**
- * The home's reviews (S20e): the latest 4 by anyone, newest first, and on the journal the review
- * of the day, not repeated among them. Only the rows needed are read.
- */
-export async function homeReviews(view: HomeView): Promise<{ latest: HomeReview[]; reviewOfTheDay: HomeReview | null; unavailable: boolean }> {
+/** The home's reviews (S16b, S20e): the latest 4 by anyone, newest first. */
+export async function homeReviews(): Promise<{ latest: HomeReview[]; unavailable: boolean }> {
 	try {
 		const { reader } = clients();
-		const feed = () =>
-			reader.from('review_feed').select(FEED_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false });
-		const [latest, fiveStar] = await Promise.all([
-			feed().limit(view === 'journal' ? HOME_FEED_LIMIT : HOME_LATEST).abortSignal(limit()),
-			view === 'journal'
-				? feed().eq('rating', 5).limit(HOME_FIVE_STAR_LIMIT).abortSignal(limit())
-				: Promise.resolve({ data: [], error: null })
-		]);
-		if (latest.error ?? fiveStar.error) throw latest.error ?? fiveStar.error;
+		const { data, error } = await reader
+			.from('review_feed')
+			.select(FEED_COLUMNS)
+			.order('created_at', { ascending: false })
+			.order('id', { ascending: false })
+			.limit(HOME_LATEST)
+			.abortSignal(limit());
+		if (error) throw error;
 		const now = new Date();
-		const toHome = (rows: unknown) => ((rows ?? []) as FeedRow[]).map((row) => toHomeReview(row, now));
-		const picked = pickHomeReviews(toHome(latest.data), toHome(fiveStar.data));
-		return { ...picked, unavailable: false };
+		return { latest: ((data ?? []) as unknown as FeedRow[]).map((row) => toHomeReview(row, now)), unavailable: false };
 	} catch (cause) {
 		logFailure('reading the home', cause);
-		return { latest: [], reviewOfTheDay: null, unavailable: true };
+		return { latest: [], unavailable: true };
 	}
 }

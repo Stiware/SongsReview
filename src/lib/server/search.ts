@@ -18,7 +18,7 @@ import {
 } from './musicbrainz.ts';
 
 export const DB_TIMEOUT_MS = 3000;
-export const SAVED_UNAVAILABLE = 'Saved results are unavailable right now, try again in a few seconds.';
+export const SAVED_UNAVAILABLE = 'Los resultados guardados no están disponibles en este momento. Inténtalo de nuevo en unos segundos.';
 
 /** A search item with its reviews: 0 and `null` when it has none. */
 export interface SearchResult extends SearchItem {

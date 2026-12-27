@@ -1,14 +1,14 @@
 <script lang="ts">
   import { listenLinks } from "$lib/listen";
 
-  // "Listen on" search links (S13). Plain text names, no third-party logos.
+  // "Escuchar en" search links (S13). Plain text names, no third-party logos.
   let { title, artist, compact = false }: { title: string; artist: string; compact?: boolean } = $props();
 
   const links = $derived(listenLinks(title, artist));
 </script>
 
-<div class="listen" class:compact role="group" aria-label="Listen to {title} by {artist}">
-  <span class="label" aria-hidden="true">Listen on</span>
+<div class="listen" class:compact role="group" aria-label="Escuchar {title} de {artist}">
+  <span class="label" aria-hidden="true">Escuchar en</span>
   <ul>
     {#each links as link (link.platform)}
       <li>
@@ -16,7 +16,7 @@
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="{link.platform}: {title} by {artist} (opens in a new tab)"
+          aria-label="{link.platform}: {title} de {artist} (se abre en una pestaña nueva)"
         >{link.platform}</a>
       </li>
     {/each}

@@ -6,9 +6,9 @@
 // reaches no row is "not allowed or gone", never a success.
 
 import { initialOf } from '../auth.ts';
+import { formatWhen } from '../format.ts';
 import {
 	REVIEW_MESSAGES,
-	formatWhen,
 	readReviewForm,
 	readReviewId,
 	type FeedRow,

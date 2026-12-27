@@ -1,152 +1,152 @@
 <script lang="ts">
-  // The latest reviews by anyone (S20e), in the style of the journal's "Latest reviews":
-  // two columns on wide screens, one on phones. With none, an invitation to write the first.
+  // "Últimas reseñas" (S16b, S20e): the latest reviews by anyone as cards with a large cover,
+  // title, artist, stars, author, date and the start of the text. Four columns on wide screens,
+  // two on tablets and phones. With none, an invitation to write the first.
   import { base } from "$app/paths";
   import Cover from "$lib/components/Cover.svelte";
+  import { kindLabel } from "$lib/format";
   import type { HomeReview } from "$lib/home";
   import Stars from "./Stars.svelte";
 
-  let {
-    reviews,
-    unavailable = false,
-    title = "Latest reviews"
-  }: { reviews: HomeReview[]; unavailable?: boolean; title?: string } = $props();
-
-  const id = $props.id();
+  let { reviews, unavailable = false }: { reviews: HomeReview[]; unavailable?: boolean } = $props();
 </script>
 
-<section aria-labelledby="{id}-title">
-  <h2 id="{id}-title">{title}</h2>
+<section aria-labelledby="latest-title">
+  <h2 id="latest-title">Últimas reseñas</h2>
   {#if reviews.length > 0}
-    <ul class="feed">
+    <ul class="grid">
       {#each reviews as review (review.id)}
         <li>
-          <article class="entry">
+          <article class="card">
+            <a class="cover" href="{base}{review.work.href}" tabindex="-1" aria-hidden="true"><Cover src={review.work.coverUrl} /></a>
+            <h3 class="title"><a href="{base}{review.work.href}">{review.work.title}</a></h3>
+            <p class="artist">
+              {review.work.artist}{#if review.work.kind === "album"}{" · "}{kindLabel("album")}{/if}
+            </p>
+            <p class="rating"><Stars rating={review.rating} /></p>
             <p class="text">{review.text}</p>
-            <footer>
-              <a class="thumb" href="{base}{review.work.href}" tabindex="-1" aria-hidden="true"><Cover src={review.work.coverUrl} /></a>
-              <span class="work">
-                <a class="title" href="{base}{review.work.href}">{review.work.title}</a>
-                <span class="muted small">{review.work.artist}{review.work.kind === "album" ? " · Album" : ""}</span>
-              </span>
-              <span class="who">
-                <Stars rating={review.rating} />
-                <span class="by">{review.author}, {review.when}</span>
-              </span>
-            </footer>
+            <p class="by">{review.author} · {review.when}</p>
           </article>
         </li>
       {/each}
     </ul>
   {:else if unavailable}
-    <p class="empty">Reviews can't be loaded right now. Please try again in a few seconds.</p>
+    <p class="empty" role="status">No pudimos cargar las reseñas. Vuelve a intentarlo en unos segundos.</p>
   {:else}
-    <p class="empty">
-      No reviews yet. Search for a song or album you love and write the first one.
-    </p>
+    <p class="empty">Todavía no hay reseñas. Busca una canción o un álbum que te encante y escribe la primera.</p>
   {/if}
 </section>
 
 <style>
   h2 {
-    margin: 40px 0 8px;
+    margin: 32px 0 16px;
     font-size: 1.3rem;
     color: var(--text-primary);
   }
 
-  .feed {
+  .grid {
     margin: 0;
     padding: 0;
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 48px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
   }
 
-  .feed li {
-    padding: 24px 0;
-    border-bottom: 1px solid var(--border);
+  .card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    line-height: 1.45;
+  }
+
+  .cover {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .title a {
+    color: var(--text-primary);
+  }
+
+  .artist {
+    margin-top: 2px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .rating {
+    margin-top: 6px;
   }
 
   .text {
-    margin: 0;
-    font-size: 1.15rem;
-    line-height: 1.5;
+    margin-top: 8px;
+    font-size: 0.92rem;
     color: var(--text-primary);
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     overflow: hidden;
   }
 
-  footer {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 12px;
-    align-items: center;
-    margin-top: 16px;
-    line-height: 1.5;
-  }
-
-  .thumb {
-    display: block;
-    width: 48px;
-    height: 48px;
-    border-radius: 10px;
-    overflow: hidden;
-  }
-
-  .work {
-    min-width: 0;
-  }
-
-  .title,
-  .work .muted {
-    display: block;
+  .by {
+    margin-top: auto;
+    padding-top: 10px;
+    font-size: 0.8rem;
+    color: var(--text-tertiary);
     overflow-wrap: anywhere;
   }
 
-  .title {
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-
-  .muted {
-    color: var(--text-secondary);
-  }
-
-  .small,
-  .by {
-    font-size: 0.83rem;
-  }
-
-  .by {
-    color: var(--text-tertiary);
-  }
-
-  .who {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-  }
-
   .empty {
-    margin: 16px 0 0;
     color: var(--text-secondary);
   }
 
-  @media (max-width: 760px) {
-    .feed {
-      grid-template-columns: 1fr;
+  @media (max-width: 1000px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    footer {
-      grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  @media (max-width: 480px) {
+    h2 {
+      margin-top: 24px;
     }
-    .who {
-      grid-column: 2;
-      align-items: flex-start;
+    .grid {
+      gap: 12px;
+    }
+    .card {
+      padding: 10px;
+    }
+    .cover {
+      border-radius: 8px;
+    }
+    .title {
+      font-size: 0.92rem;
+    }
+    .text {
+      font-size: 0.85rem;
     }
   }
 </style>

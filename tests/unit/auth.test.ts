@@ -62,7 +62,7 @@ test('the sign-in link carries the page to return to, and leaves out the home', 
 
 test('the profile name is the Google name, trimmed', () => {
 	assert.equal(MAX_NAME_LENGTH, 50);
-	assert.equal(FALLBACK_NAME, 'Listener');
+	assert.equal(FALLBACK_NAME, 'Oyente');
 	assert.equal(displayNameFor('Ada Lovelace'), 'Ada Lovelace');
 	assert.equal(displayNameFor('  Ada  Lovelace \n'), 'Ada  Lovelace');
 	assert.equal(displayNameFor('\u3000Ana\u00a0'), 'Ana');
@@ -79,22 +79,22 @@ test('a name longer than 50 characters keeps its first 50, counted as the databa
 	assert.equal(displayNameFor(`${'c'.repeat(49)} d`), 'c'.repeat(49));
 });
 
-test('no name, or a blank one, gives "Listener"', () => {
+test('no name, or a blank one, gives "Oyente"', () => {
 	for (const value of [undefined, null, 7, '', '   ', '\t\n', '\u3000\u2003', '\u200b']) {
-		assert.equal(displayNameFor(value), 'Listener', JSON.stringify(value));
+		assert.equal(displayNameFor(value), 'Oyente', JSON.stringify(value));
 	}
 });
 
 test('control characters never reach the profile name', () => {
 	assert.equal(displayNameFor('Ada\u0000Love\u0007lace'), 'Ada Love lace');
-	assert.equal(displayNameFor('\u0000'), 'Listener');
+	assert.equal(displayNameFor('\u0000'), 'Oyente');
 });
 
 test('the header shows the first letter of the name', () => {
 	assert.equal(initialOf('ada'), 'A');
 	assert.equal(initialOf('  Émile'), 'É');
 	assert.equal(initialOf('🎵 Fan'), '🎵');
-	assert.equal(initialOf(''), 'L');
+	assert.equal(initialOf(''), 'O');
 });
 
 test('sign-in problems are explained in plain words', () => {
@@ -105,15 +105,16 @@ test('sign-in problems are explained in plain words', () => {
 	assert.equal(signInErrorMessage('state_mismatch'), AUTH_MESSAGES.failed);
 	assert.equal(signInErrorMessage('anything else'), AUTH_MESSAGES.failed);
 	assert.equal(signInErrorMessage('x', 0), AUTH_MESSAGES.unreachable);
-	assert.equal(AUTH_MESSAGES.notConfigured, 'Google sign-in is not set up yet. Please try again later.');
-	assert.equal(AUTH_MESSAGES.cancelled, 'Sign-in was cancelled. You can try again whenever you like.');
-	assert.equal(AUTH_MESSAGES.failed, 'Sign-in with Google did not work. Please try again.');
-	assert.equal(AUTH_MESSAGES.unreachable, "We can't reach the sign-in server right now. Please try again in a moment.");
+	assert.equal(AUTH_MESSAGES.notConfigured, 'El inicio de sesión con Google todavía no está configurado. Vuelve a intentarlo más tarde.');
+	assert.equal(AUTH_MESSAGES.cancelled, 'Cancelaste el inicio de sesión. Puedes volver a intentarlo cuando quieras.');
+	assert.equal(AUTH_MESSAGES.failed, 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.');
+	assert.equal(AUTH_MESSAGES.unreachable, 'No podemos conectar con el servidor de inicio de sesión. Inténtalo de nuevo en un momento.');
+	assert.equal(AUTH_MESSAGES.signOutFailed, 'No se pudo cerrar la sesión. Inténtalo de nuevo.');
 });
 
-test('names made only of invisible filler characters give "Listener", as the database requires', () => {
+test('names made only of invisible filler characters give "Oyente", as the database requires', () => {
 	for (const c of ['\u034f', '\u115f', '\u1160', '\u17b4', '\u17b5', '\u2800', '\u3164', '\uffa0', '\ufe0f', '\u180b', '\u{e0100}']) {
-		assert.equal(displayNameFor(c + c), 'Listener', String(c.codePointAt(0)?.toString(16)));
+		assert.equal(displayNameFor(c + c), 'Oyente', String(c.codePointAt(0)?.toString(16)));
 	}
 	assert.equal(displayNameFor('아이유'), '아이유');
 });

@@ -6,17 +6,17 @@
   import { backend } from "$lib/backend";
 
   // The single bar of the home designs on every page (S16d): logo, navigation, search,
-  // theme button and Sign in, or the user's name and Sign out (S18b). The search-first home has its own big search box, so the
-  // bar leaves its box out there.
+  // theme button and "Iniciar sesión", or the user's name and "Cerrar sesión" (S18b). The home
+  // has its own big search box, so the bar leaves its box out there.
   // `route` is the route id, which does not change with `base` (relative while rendering
   // on the server).
   const tabs = [
-    { label: "Home", href: `${base}/`, route: "/" },
-    { label: "Artists", href: `${base}/artists`, route: "/artists" },
-    { label: "Albums", href: `${base}/albums`, route: "/albums" },
+    { label: "Inicio", href: `${base}/`, route: "/" },
+    { label: "Artistas", href: `${base}/artists`, route: "/artists" },
+    { label: "Álbumes", href: `${base}/albums`, route: "/albums" },
   ];
 
-  const showSearch = $derived(!(page.route.id === "/" && page.data.view === "search"));
+  const showSearch = $derived(page.route.id !== "/");
 
   // Keep the query in the box while on /search (S12d).
   let searchQuery = $derived(
@@ -70,7 +70,7 @@
       <span>SongReview</span>
     </a>
 
-    <nav class="nav" aria-label="Main">
+    <nav class="nav" aria-label="Principal">
       {#each tabs as tab (tab.href)}
         <a href={tab.href} aria-current={isCurrent(tab.route) ? "page" : undefined}>{tab.label}</a>
       {/each}
@@ -82,12 +82,12 @@
           <circle cx="11" cy="11" r="8"/>
           <path d="m21 21-4.3-4.3"/>
         </svg>
-        <input type="search" name="q" aria-label="Search songs, artists, albums" placeholder="Search songs, artists, albums" value={searchQuery} />
+        <input type="search" name="q" aria-label="Buscar canciones, artistas o álbumes" placeholder="Busca canciones, artistas o álbumes" value={searchQuery} />
       </form>
     {/if}
 
     <div class="actions">
-      <button class="theme-btn" onclick={toggleTheme} aria-label="Toggle dark mode">
+      <button class="theme-btn" onclick={toggleTheme} aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}>
         {#if isDark}
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"/>
@@ -104,9 +104,9 @@
           <span class="avatar" aria-hidden="true">{initialOf(user.name)}</span>
           <span class="name">{user.name}</span>
         </span>
-        <button class="btn" type="button" onclick={signOut} disabled={signingOut}>Sign out</button>
+        <button class="btn" type="button" onclick={signOut} disabled={signingOut}>Cerrar sesión</button>
       {:else}
-        <a class="btn" href={signIn}>Sign in</a>
+        <a class="btn" href={signIn}>Iniciar sesión</a>
       {/if}
       {#if signOutError}
         <p class="sign-out-error" role="alert">{signOutError}</p>
@@ -369,6 +369,26 @@
     }
     .nav a {
       padding: 10px 12px;
+    }
+    /* "Cerrar sesión" is long: the logo and the buttons still share the first row. */
+    .logo {
+      gap: 6px;
+      font-size: 1.1rem;
+    }
+    .actions,
+    .search-bar + .actions {
+      gap: 6px;
+    }
+    .theme-btn {
+      width: 40px;
+      height: 40px;
+    }
+    .avatar {
+      width: 36px;
+      height: 36px;
+    }
+    .btn {
+      padding: 6px 12px;
     }
   }
 </style>

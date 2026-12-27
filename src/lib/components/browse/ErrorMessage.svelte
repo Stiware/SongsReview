@@ -2,23 +2,35 @@
   import { base } from "$app/paths";
   import { page } from "$app/state";
 
-  // 404 and 503 pages of the browse routes, in the existing "not found" style.
-  let { what, back, backLabel }: { what: string; back: string; backLabel: string } = $props();
+  // 404, 503 and other error pages, in the existing "not found" style. `missing` and `nothing`
+  // name what was not found ("Álbum no encontrado", "No hay ningún álbum en esta dirección.").
+  let {
+    missing = "Página no encontrada",
+    nothing = "No hay nada en esta dirección. Puede que el enlace esté mal o que la página ya no exista.",
+    back = "/",
+    backLabel = "Volver al inicio"
+  }: { missing?: string; nothing?: string; back?: string; backLabel?: string } = $props();
 
-  const missing = $derived(page.status === 404);
+  const notFound = $derived(page.status === 404);
+  const unavailable = $derived(page.status === 503);
+  const title = $derived(notFound ? missing : unavailable ? "El catálogo no está disponible" : "Algo salió mal");
+  // Only our own 503 messages are Spanish sentences meant for visitors.
+  const text = $derived(
+    notFound
+      ? nothing
+      : unavailable
+        ? (page.error?.message ?? "Vuelve a intentarlo en unos segundos.")
+        : "No pudimos mostrar esta página. Vuelve a intentarlo en unos segundos."
+  );
 </script>
 
 <svelte:head>
-  <title>{missing ? `${what} not found` : "Catalog unavailable"} · SongReview</title>
+  <title>{title} · SongReview</title>
 </svelte:head>
 
 <div class="not-found">
-  <h1>{missing ? `${what} not found` : "The catalog is unavailable"}</h1>
-  <p>
-    {missing
-      ? `There is no ${what.toLowerCase()} at this address.`
-      : (page.error?.message ?? "Please try again in a few seconds.")}
-  </p>
+  <h1>{title}</h1>
+  <p>{text}</p>
   <a href="{base}{back}">{backLabel}</a>
 </div>
 

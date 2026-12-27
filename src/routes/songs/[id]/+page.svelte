@@ -3,6 +3,7 @@
   import Cover from "$lib/components/Cover.svelte";
   import ListenLinks from "$lib/components/ListenLinks.svelte";
   import ReviewSection from "$lib/components/reviews/ReviewSection.svelte";
+  import { countText, formatAverage } from "$lib/format";
 
   let { data, form } = $props();
 
@@ -12,15 +13,15 @@
 </script>
 
 <svelte:head>
-  <title>{song.title} by {song.artist} · SongReview</title>
+  <title>{song.title} de {song.artist} · SongReview</title>
 </svelte:head>
 
 <div class="song-detail">
   <div class="back-link">
-    <a href="{base}/">&larr; Back to Home</a>
+    <a href="{base}/">&larr; Volver al inicio</a>
   </div>
   <div class="detail-card">
-    <span class="cover"><Cover src={song.coverUrl} alt="Cover of {song.album ?? song.title}" /></span>
+    <span class="cover"><Cover src={song.coverUrl} alt="Portada de {song.album ?? song.title}" /></span>
     <div class="info">
       {#if song.genre}<div class="genre-badge">{song.genre}</div>{/if}
       <h1>{song.title}</h1>
@@ -44,13 +45,13 @@
         {#if average !== null}
           <span class="rating">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            <span class="visually-hidden">Average rating</span>
-            {average.toFixed(1)}
+            <span class="visually-hidden">Calificación media</span>
+            {formatAverage(average)}
           </span>
           <span class="sep" aria-hidden="true">&middot;</span>
-          <span>{count} {count === 1 ? "review" : "reviews"}</span>
+          <span>{countText(count, "review")}</span>
         {:else if !data.reviews.unavailable}
-          <span>No reviews yet</span>
+          <span>Sin reseñas todavía</span>
         {/if}
       </div>
       <div class="listen" id="listen"><ListenLinks title={song.title} artist={song.artist} /></div>

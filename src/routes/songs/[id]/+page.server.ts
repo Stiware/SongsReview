@@ -8,9 +8,9 @@ import type { Actions, PageServerLoad } from './$types';
 // once reviewed, its works row (S17d, S20d), with its reviews and the review form (S20a).
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const id = parseSongId(params.id);
-	if (!id) error(404, 'Song not found');
+	if (!id) error(404, 'Canción no encontrada');
 	const [song, reviews] = await Promise.all([getSong(id.mbid), reviewsOf('song', id.mbid, locals)]);
-	if (!song) error(404, 'Song not found');
+	if (!song) error(404, 'Canción no encontrada');
 	const { title, artist, artistHref, album, albumHref, coverUrl, lengthMs } = song;
 	return {
 		song: { title, artist, artistHref, album, albumHref, coverUrl, duration: formatDuration(lengthMs), genre: null },

@@ -6,15 +6,15 @@ export const HOME_PATH = '/';
 /** Longest profile name, in characters (code points), as the database counts them. */
 export const MAX_NAME_LENGTH = 50;
 /** The profile name of a user whose Google account has no name. */
-export const FALLBACK_NAME = 'Listener';
+export const FALLBACK_NAME = 'Oyente';
 const MAX_RETURN_LENGTH = 2000;
 
 export const AUTH_MESSAGES = {
-	notConfigured: 'Google sign-in is not set up yet. Please try again later.',
-	cancelled: 'Sign-in was cancelled. You can try again whenever you like.',
-	failed: 'Sign-in with Google did not work. Please try again.',
-	unreachable: "We can't reach the sign-in server right now. Please try again in a moment.",
-	signOutFailed: 'Signing out did not work. Please try again.'
+	notConfigured: 'El inicio de sesión con Google todavía no está configurado. Vuelve a intentarlo más tarde.',
+	cancelled: 'Cancelaste el inicio de sesión. Puedes volver a intentarlo cuando quieras.',
+	failed: 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.',
+	unreachable: 'No podemos conectar con el servidor de inicio de sesión. Inténtalo de nuevo en un momento.',
+	signOutFailed: 'No se pudo cerrar la sesión. Inténtalo de nuevo.'
 } as const;
 
 const CONTROL = /\p{Cc}/u;
@@ -55,7 +55,7 @@ export function hasVisibleText(value: string): boolean {
 /**
  * The `profiles.display_name` for a Google name (S18c): control characters become spaces, the
  * ends are trimmed, and at most 50 characters (code points) are kept. No name, or a blank one,
- * gives "Listener".
+ * gives "Oyente".
  */
 export function displayNameFor(name: unknown): string {
 	if (typeof name !== 'string') return FALLBACK_NAME;

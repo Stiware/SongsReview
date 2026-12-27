@@ -7,6 +7,7 @@ import { error } from '@sveltejs/kit';
 import { backendClients, musicbrainzGet } from '$lib/server/catalog';
 import {
 	PAGE_SIZE,
+	REVIEWED_LIMIT,
 	albumPath,
 	artistPath,
 	artistPhoto,
@@ -15,14 +16,22 @@ import {
 	pageInfo,
 	parseAlbumAddress,
 	pickSongAlbum,
+	reviewedAlbums,
+	reviewedArtists,
 	songPath,
 	type ArtistPhoto,
+	type RatingRow,
+	type ReviewedAlbum,
+	type ReviewedArtist,
+	type ReviewedArtistRow,
+	type ReviewedWorkRow,
 	type PageInfo,
 	type Track,
 	type TrackOutcome
 } from '$lib/browse';
+import { POPULAR_READ, pickPopularAlbums } from '$lib/home';
 
-export const CATALOG_UNAVAILABLE = 'The music catalog is unavailable right now. Please try again in a few seconds.';
+export const CATALOG_UNAVAILABLE = 'El catálogo de música no está disponible en este momento. Inténtalo de nuevo en unos segundos.';
 const READ_TIMEOUT_MS = 5000;
 const COLUMNS = 'mbid,title,artist,artist_slug,slug,album,album_slug,cover_url,listen_count';
 
@@ -214,6 +223,75 @@ export async function getArtist(slug: string) {
 	]);
 	if (!artist) return null;
 	return { artist, albums: albums.rows.map(toAlbum), songs: songs.rows.map(toSong) };
+}
+
+/** One line in the server log for a part of a page that failed and was left out. */
+function logPart(what: string, cause: unknown) {
+	const { status, message } = (cause ?? {}) as { status?: number; message?: string };
+	console.error(`browse: ${what} failed`, { status, message: String(message ?? cause).slice(0, 200) });
+}
+
+/**
+ * The most reviewed albums (S22b), from `work_ratings` and `works`, so an album stays listed
+ * after its catalog row expires. Never throws: `unavailable` when the reads failed.
+ */
+export async function mostReviewedAlbums(): Promise<{ albums: ReviewedAlbum[]; unavailable: boolean }> {
+	try {
+		const db = backendClients();
+		if (!db) throw new Error('backend not configured');
+		const ratings = await read<RatingRow>(
+			db.reader.from('work_ratings').select('work_id,review_count,average_rating').eq('kind', 'album')
+				.order('review_count', { ascending: false }).order('average_rating', { ascending: false })
+				.order('work_id', { ascending: false }).limit(REVIEWED_LIMIT)
+		);
+		if (ratings.rows.length === 0) return { albums: [], unavailable: false };
+		const works = await read<ReviewedWorkRow>(
+			db.reader.from('works').select('id,mbid,slug,title,artist,cover_url').eq('kind', 'album')
+				.in('id', ratings.rows.map((r) => r.work_id)).limit(REVIEWED_LIMIT)
+		);
+		return { albums: reviewedAlbums(ratings.rows, works.rows), unavailable: false };
+	} catch (cause) {
+		logPart('most reviewed albums', cause);
+		return { albums: [], unavailable: true };
+	}
+}
+
+/** The most reviewed artists (S22b). Never throws: `unavailable` when the read failed. */
+export async function mostReviewedArtists(): Promise<{ artists: ReviewedArtist[]; unavailable: boolean }> {
+	try {
+		const db = backendClients();
+		if (!db) throw new Error('backend not configured');
+		const { rows } = await read<ReviewedArtistRow>(db.reader.rpc('reviewed_artists', { max_results: REVIEWED_LIMIT }));
+		return { artists: reviewedArtists(rows), unavailable: false };
+	} catch (cause) {
+		logPart('most reviewed artists', cause);
+		return { artists: [], unavailable: true };
+	}
+}
+
+/**
+ * The home's popular albums (S16c): the most listened saved albums nobody has reviewed yet.
+ * Two small reads: the top albums, then which of them have reviews. Never throws.
+ */
+export async function popularAlbums(): Promise<{ albums: AlbumSummary[]; unavailable: boolean }> {
+	try {
+		const db = backendClients();
+		if (!db) throw new Error('backend not configured');
+		const top = await read<ItemRow>(
+			items().select(COLUMNS).eq('kind', 'album')
+				.order('listen_count', { ascending: false }).order('mbid').limit(POPULAR_READ)
+		);
+		const mbids = top.rows.map((r) => r.mbid);
+		if (mbids.length === 0) return { albums: [], unavailable: false };
+		const rated = await read<{ mbid: string }>(
+			db.reader.from('work_ratings').select('mbid').eq('kind', 'album').in('mbid', mbids).limit(mbids.length)
+		);
+		const reviewed = new Set(rated.rows.map((r) => r.mbid));
+		return { albums: pickPopularAlbums(top.rows.map(toAlbum), reviewed), unavailable: false };
+	} catch (cause) {
+		logPart('popular albums', cause);
+		return { albums: [], unavailable: true };
+	}
 }
 
 const albumById = (mbid: string) =>

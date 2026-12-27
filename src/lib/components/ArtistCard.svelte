@@ -1,24 +1,37 @@
 <script lang="ts">
   import { base } from "$app/paths";
   import Cover from "$lib/components/Cover.svelte";
-  import { formatCount } from "$lib/browse";
+  import { countText } from "$lib/format";
 
-  // One artist in a grid: the credited photo, or the cover of their most listened album.
+  // One artist in a grid: the credited photo, or the cover of their most listened album, with
+  // their saved albums and songs, or `detail` (their reviews) instead.
   let {
     href,
     name,
     imageUrl,
-    albumCount,
-    songCount,
-  }: { href: string; name: string; imageUrl: string | null; albumCount: number; songCount: number } = $props();
+    albumCount = 0,
+    songCount = 0,
+    detail = null,
+  }: {
+    href: string;
+    name: string;
+    imageUrl: string | null;
+    albumCount?: number;
+    songCount?: number;
+    detail?: string | null;
+  } = $props();
 </script>
 
 <a href="{base}{href}" class="artist-card">
   <span class="image"><Cover src={imageUrl} /></span>
   <span class="name">{name}</span>
   <span class="stats">
-    <span>{formatCount(albumCount, "album", "albums")}</span>
-    <span>{formatCount(songCount, "song", "songs")}</span>
+    {#if detail}
+      <span class="detail">{detail}</span>
+    {:else}
+      <span>{countText(albumCount, "album")}</span>
+      <span>{countText(songCount, "song")}</span>
+    {/if}
   </span>
 </a>
 
@@ -68,6 +81,11 @@
     margin-top: 8px;
     font-size: 0.78rem;
     color: var(--text-tertiary);
+  }
+
+  .detail {
+    font-weight: 600;
+    color: var(--star);
   }
 
   @media (max-width: 480px) {

@@ -14,7 +14,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ params, url, isDataRequest, depends, locals }) => {
 	depends('app:album-tracks');
 	const found = await getAlbum(params.slug);
-	if (!found) error(404, 'Album not found');
+	if (!found) error(404, 'Álbum no encontrado');
 	if (found.redirect) redirect(308, `${base}${found.redirect}${url.search}`);
 
 	const { album, songs, tracks: saved } = found;

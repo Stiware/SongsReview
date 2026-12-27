@@ -9,15 +9,15 @@
 {#if paging.pages > 1}
   <nav class="pager" aria-label={label}>
     {#if paging.previous}
-      <a href="{base}{paging.previous}" rel="prev">&larr; Previous</a>
+      <a href="{base}{paging.previous}" rel="prev">&larr; Anterior</a>
     {:else}
-      <span class="off" aria-hidden="true">&larr; Previous</span>
+      <span class="off" aria-hidden="true">&larr; Anterior</span>
     {/if}
-    <span class="where" aria-current="page">Page {paging.page} of {paging.pages}</span>
+    <span class="where" aria-current="page">Página {paging.page} de {paging.pages}</span>
     {#if paging.next}
-      <a href="{base}{paging.next}" rel="next">Next &rarr;</a>
+      <a href="{base}{paging.next}" rel="next">Siguiente &rarr;</a>
     {:else}
-      <span class="off" aria-hidden="true">Next &rarr;</span>
+      <span class="off" aria-hidden="true">Siguiente &rarr;</span>
     {/if}
   </nav>
 {/if}

@@ -1,11 +1,13 @@
 <script lang="ts">
-  // A 1 to 5 rating as stars, read out as "N out of 5".
+  // A 1 to 5 rating as stars, read out as "N de 5".
+  import { ratingText } from "$lib/format";
+
   let { rating }: { rating: number } = $props();
 
   const stars = $derived("★".repeat(rating) + "☆".repeat(Math.max(0, 5 - rating)));
 </script>
 
-<span class="stars"><span aria-hidden="true">{stars}</span><span class="sr">{rating} out of 5</span></span>
+<span class="stars"><span aria-hidden="true">{stars}</span><span class="sr">{ratingText(rating)}</span></span>
 
 <style>
   .stars {

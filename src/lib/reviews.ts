@@ -2,27 +2,29 @@
 // messages, and dates. Pure, with no `$lib`/`$app` imports, so `node --test` can load it.
 
 import { hasVisibleText } from './auth.ts';
+import { formatNumber } from './format.ts';
 
 /** Longest review, in characters (code points), as the database counts them. */
 export const MAX_REVIEW_LENGTH = 2000;
 export const RATINGS = [1, 2, 3, 4, 5] as const;
 
 export const REVIEW_MESSAGES = {
-	signedOut: 'Sign in to write a review.',
-	rating: 'Choose a rating from 1 to 5 stars.',
-	empty: 'Write a few words about it.',
-	tooLong: (n: number) => `Reviews can have up to ${MAX_REVIEW_LENGTH} characters; this one has ${n}.`,
-	invalid: 'Please check the highlighted fields.',
-	unknownWork: "We can't find this song or album in our catalog, so it can't be reviewed yet.",
-	expired: 'Your session has expired. Sign in again to save your review; your text is kept below.',
-	unavailable: "We couldn't save your review right now. Please try again in a moment; your text is kept below.",
-	refused: 'Your review was not accepted. Please check the rating and the text.',
-	notSaved: 'Your review could not be saved: it was changed or deleted meanwhile. Please try again.',
-	exists: 'You already reviewed this. Your text below has not been saved: save again to replace your earlier review.',
-	deleteSignedOut: 'Sign in to delete your review.',
-	deleteExpired: 'Your session has expired. Sign in again to delete the review.',
-	notAllowed: 'That review is not yours, or it was already deleted.',
-	deleteUnavailable: "We couldn't delete the review right now. Please try again in a moment."
+	signedOut: 'Inicia sesión para escribir una reseña.',
+	rating: 'Elige una calificación de 1 a 5 estrellas.',
+	empty: 'Escribe unas palabras sobre lo que te pareció.',
+	tooLong: (n: number) =>
+		`Las reseñas pueden tener hasta ${formatNumber(MAX_REVIEW_LENGTH)} caracteres; la tuya tiene ${formatNumber(n)}.`,
+	invalid: 'Revisa los campos marcados.',
+	unknownWork: 'No encontramos esta canción o este álbum en nuestro catálogo, así que todavía no se puede reseñar.',
+	expired: 'Tu sesión caducó. Vuelve a iniciar sesión para guardar tu reseña; tu texto sigue abajo.',
+	unavailable: 'No pudimos guardar tu reseña en este momento. Inténtalo de nuevo en un momento; tu texto sigue abajo.',
+	refused: 'No se aceptó tu reseña. Revisa la calificación y el texto.',
+	notSaved: 'No se pudo guardar tu reseña porque cambió o se eliminó mientras tanto. Inténtalo de nuevo.',
+	exists: 'Ya habías reseñado esto. Tu texto de abajo no se guardó: guárdalo otra vez para reemplazar tu reseña anterior.',
+	deleteSignedOut: 'Inicia sesión para eliminar tu reseña.',
+	deleteExpired: 'Tu sesión caducó. Vuelve a iniciar sesión para eliminar la reseña.',
+	notAllowed: 'Esa reseña no es tuya o ya se eliminó.',
+	deleteUnavailable: 'No pudimos eliminar la reseña en este momento. Inténtalo de nuevo en un momento.'
 } as const;
 
 /** Length in characters (code points), as `char_length` counts it. */
@@ -71,21 +73,6 @@ export function readReviewForm(form: FormLike): ReviewForm {
 /** A review id from a form: a positive whole number, or `null`. */
 export function readReviewId(value: unknown): number | null {
 	return typeof value === 'string' && /^[1-9]\d{0,14}$/.test(value) ? Number(value) : null;
-}
-
-const DAY_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-
-/** "just now", "5m ago", "3h ago", "2d ago", then "Dec 1, 2026". Written once, on the server. */
-export function formatWhen(date: Date, now: Date): string {
-	const ms = Math.max(0, now.getTime() - date.getTime());
-	const minutes = Math.floor(ms / 60_000);
-	if (minutes < 1) return 'just now';
-	if (minutes < 60) return `${minutes}m ago`;
-	const hours = Math.floor(minutes / 60);
-	if (hours < 24) return `${hours}h ago`;
-	const days = Math.floor(hours / 24);
-	if (days < 7) return `${days}d ago`;
-	return DAY_FORMAT.format(date);
 }
 
 /** A row of the `review_feed` view. */

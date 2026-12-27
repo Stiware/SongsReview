@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import {
 	MAX_REVIEW_LENGTH,
 	REVIEW_MESSAGES,
-	formatWhen,
 	readReviewForm,
 	readReviewId,
 	textLength,
@@ -19,7 +18,7 @@ import {
 	type ReviewWriter,
 	type StoreAnswer
 } from '../../src/lib/server/reviews.ts';
-import { HOME_LATEST, excerpt, pickHomeReviews, toHomeReview } from '../../src/lib/home.ts';
+import { excerpt, toHomeReview } from '../../src/lib/home.ts';
 
 const SONG = '0b9d7e1c-2c8f-4a6b-9d3e-1f2a3b4c5d6e';
 const NOW = new Date('2026-12-28T12:00:00.000Z');
@@ -120,10 +119,13 @@ test('the ends of the text are trimmed; inner line breaks stay', () => {
 });
 
 test('the messages say what to do', () => {
-	assert.equal(REVIEW_MESSAGES.rating, 'Choose a rating from 1 to 5 stars.');
-	assert.equal(REVIEW_MESSAGES.empty, 'Write a few words about it.');
-	assert.equal(REVIEW_MESSAGES.tooLong(2001), 'Reviews can have up to 2000 characters; this one has 2001.');
-	assert.equal(REVIEW_MESSAGES.signedOut, 'Sign in to write a review.');
+	assert.equal(REVIEW_MESSAGES.rating, 'Elige una calificación de 1 a 5 estrellas.');
+	assert.equal(REVIEW_MESSAGES.empty, 'Escribe unas palabras sobre lo que te pareció.');
+	assert.equal(REVIEW_MESSAGES.tooLong(2001), 'Las reseñas pueden tener hasta 2000 caracteres; la tuya tiene 2001.');
+	assert.equal(REVIEW_MESSAGES.tooLong(12345), 'Las reseñas pueden tener hasta 2000 caracteres; la tuya tiene 12.345.');
+	assert.equal(REVIEW_MESSAGES.signedOut, 'Inicia sesión para escribir una reseña.');
+	assert.equal(REVIEW_MESSAGES.invalid, 'Revisa los campos marcados.');
+	assert.equal(REVIEW_MESSAGES.notAllowed, 'Esa reseña no es tuya o ya se eliminó.');
 });
 
 test('a review id is a positive whole number', () => {
@@ -350,7 +352,7 @@ test('the list is newest first, with the reader\'s own review first and the righ
 		initial: 'A',
 		rating: 4,
 		body: 'Review 2',
-		when: '1h ago',
+		when: 'hace 1 h',
 		iso: '2026-12-28T11:00:00.000Z',
 		edited: false,
 		mine: false,
@@ -359,15 +361,6 @@ test('the list is newest first, with the reader\'s own review first and the righ
 	const admin = toReviewList(rows, { userId: 'x', isAdmin: true }, NOW);
 	assert.deepEqual(admin.map((r) => [r.id, r.mine, r.canDelete]), [[2, false, true], [3, false, true], [1, false, true]]);
 	assert.deepEqual(toReviewList(rows, null, NOW).map((r) => r.canDelete), [false, false, false]);
-});
-
-test('dates are written once, on the server', () => {
-	assert.equal(formatWhen(new Date('2026-12-28T11:59:40Z'), NOW), 'just now');
-	assert.equal(formatWhen(new Date('2026-12-28T11:55:00Z'), NOW), '5m ago');
-	assert.equal(formatWhen(new Date('2026-12-28T09:00:00Z'), NOW), '3h ago');
-	assert.equal(formatWhen(new Date('2026-12-26T12:00:00Z'), NOW), '2d ago');
-	assert.equal(formatWhen(new Date('2026-12-01T12:00:00Z'), NOW), 'Dec 1, 2026');
-	assert.equal(formatWhen(new Date('2027-01-01T00:00:00Z'), NOW), 'just now');
 });
 
 test('the average and count come from the ratings view; no reviews is none', () => {
@@ -385,7 +378,7 @@ test('a home review links to its song or album page', () => {
 		rating: 4,
 		author: 'Author 5',
 		text: 'Review 5',
-		when: '2h ago',
+		when: 'hace 2 h',
 		work: {
 			kind: 'song',
 			title: 'Song',
@@ -410,29 +403,4 @@ test('a home review shows the start of its text, cut at a word, on one line', ()
 	assert.ok(!cut.includes('wor…'), cut);
 	assert.equal(excerpt('🎸'.repeat(300)), `${'🎸'.repeat(180)}…`);
 	assert.equal(toHomeReview(row(9, 'a', '2026-12-28T10:00:00Z', { body: long }), NOW).text, cut);
-});
-
-const h = (id: number, rating: number) => ({ id, rating });
-
-test('both homes show the latest 4 by anyone; the review of the day is not repeated among them', () => {
-	assert.equal(HOME_LATEST, 4);
-	// Latest 5 newest first, and the latest two 5-star reviews: enough for both rules.
-	const latest = [h(10, 3), h(9, 4), h(8, 5), h(7, 2), h(6, 1)];
-	const journal = pickHomeReviews(latest, [h(8, 5), h(3, 5)]);
-	assert.equal(journal.reviewOfTheDay?.id, 8);
-	assert.deepEqual(journal.latest.map((r) => r.id), [10, 9, 7, 6]);
-	// The newest is a 5-star review: the next 5-star one is the review of the day.
-	const newestFive = pickHomeReviews([h(10, 5), h(9, 4), h(8, 4), h(7, 4), h(6, 4)], [h(10, 5), h(2, 5)]);
-	assert.equal(newestFive.reviewOfTheDay?.id, 2);
-	assert.deepEqual(newestFive.latest.map((r) => r.id), [10, 9, 8, 7]);
-	// No review of the day: just the latest 4.
-	const none = pickHomeReviews([h(5, 5), h(4, 4), h(3, 4), h(2, 4), h(1, 4)], [h(5, 5)]);
-	assert.equal(none.reviewOfTheDay, null);
-	assert.deepEqual(none.latest.map((r) => r.id), [5, 4, 3, 2]);
-});
-
-test('with fewer than 4 reviews the homes show what there is; with none, nothing', () => {
-	assert.deepEqual(pickHomeReviews([h(2, 4), h(1, 5)], [h(1, 5)]), { reviewOfTheDay: h(1, 5), latest: [h(2, 4)] });
-	assert.deepEqual(pickHomeReviews([h(1, 3)], []), { reviewOfTheDay: null, latest: [h(1, 3)] });
-	assert.deepEqual(pickHomeReviews([], []), { reviewOfTheDay: null, latest: [] });
 });

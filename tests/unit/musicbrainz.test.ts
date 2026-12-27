@@ -224,7 +224,7 @@ test('keeps retrying 503 only within 10 seconds, then answers 503 busy', async (
 	const w = world(() => json({}, 503, { 'retry-after': '4' }));
 	const out = await w.catalog.search('yesterday', 'song');
 	assert.deepEqual(out, { ok: false, status: 503, message: MESSAGES.busy });
-	assert.match(MESSAGES.busy, /busy, try again/);
+	assert.equal(MESSAGES.busy, 'MusicBrainz está ocupado. Inténtalo de nuevo en unos segundos.');
 	assert.deepEqual(w.mbCalls.map((c) => c.at), [0, 4000, 8000]);
 	assert.ok(w.now <= BUDGET_MS);
 });

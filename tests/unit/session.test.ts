@@ -1,4 +1,4 @@
-// The server's view of the session (S18b, S18c, S18d), with stubbed auth and database:
+// The server's view of the session (S18b, S18c), with stubbed auth and database:
 // no network. Run with `pnpm run test:unit`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -6,7 +6,6 @@ import {
 	AUTH_TIMEOUT_MS,
 	PROFILE_RETRY_MS,
 	createProfileKeeper,
-	latestReviewDate,
 	readUser,
 	type AuthReader
 } from '../../src/lib/server/session.ts';
@@ -52,9 +51,9 @@ test('a live session gives the user id, display name and email, and the access t
 	assert.equal(r.calls(), 1);
 });
 
-test('a user without a name is called "Listener", and has no email field', async () => {
+test('a user without a name is called "Oyente", and has no email field', async () => {
 	const r = reader(async () => session({ id: 'u2' }));
-	assert.deepEqual(await readUser(true, r.make), { user: { id: 'u2', name: 'Listener' }, accessToken: 'jwt-1' });
+	assert.deepEqual(await readUser(true, r.make), { user: { id: 'u2', name: 'Oyente' }, accessToken: 'jwt-1' });
 });
 
 test('an ended or tampered session is signed out', async () => {
@@ -158,25 +157,5 @@ test('a slow insert does not hold the page longer than the time limit', async ()
 	const k = createProfileKeeper({ insert: () => new Promise(() => {}), timeoutMs: 30 });
 	const started = Date.now();
 	await k.ensure({ id: 'u1', name: 'Ada' }, 'jwt-1');
-	assert.ok(Date.now() - started < 1000);
-});
-
-// The latest review date (S18d), for the home (S16a).
-
-test('the latest review date is read for the user', async () => {
-	assert.deepEqual(await latestReviewDate(async () => '2026-12-27T10:00:00Z'), new Date('2026-12-27T10:00:00Z'));
-	assert.equal(await latestReviewDate(async () => null), null);
-});
-
-test('a failing, slow or odd answer gives no date, so the home falls back to search first', async () => {
-	assert.equal(
-		await latestReviewDate(async () => {
-			throw new Error('down');
-		}),
-		null
-	);
-	assert.equal(await latestReviewDate(async () => 'not a date'), null);
-	const started = Date.now();
-	assert.equal(await latestReviewDate(() => new Promise(() => {}), 30), null);
 	assert.ok(Date.now() - started < 1000);
 });
