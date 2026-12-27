@@ -31,7 +31,7 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 
 - [x] T1: Phase 1, base (S1-S6) | inline | commit: e90b42c
 - [x] T2: Phase 2, database (S7) | commit: 37854f7
-- [ ] T2b: Key works by MusicBrainz id (S7, S9) | inline | commit: pending
+- [x] T2b: Key works by MusicBrainz id (S7, S9) | inline | commit: 795e56a
 - [ ] T2c: MusicBrainz search, real covers and listening links (S5, S12, S13) | worker | commit: pending
 - [ ] T3: Phase 3, Google sign-in (S8) | commit: pending
 - [ ] T4: Phase 4, catalog (S9) | commit: pending
