@@ -33,3 +33,5 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L3 (phase 1 evidence): `check` 0 errors; `build` writes `.amplify`; the built server answers 200 on pages and 404 on unknown routes; `local run` healthy and trusts the dev server. Screenshots of 8 pages match the previous build pixel for pixel, except that the active tab is now highlighted (trailing slashes and an empty home link prevented it before).
 - L4 (decisions): static prerendering, the 404 fallback, `BASE_PATH` and `trailingSlash` were removed because pages are now server-rendered. Links to home use `{base}/`, since `base` is empty.
 - L5 (open): plan step 6.5 turns off GitHub Pages, which conflicts with S1 (`main` stays the owner's). Ask before phase 6.
+- L6 (independent verification of T1): no blockers. Follow-up for T5: unknown items such as `/songs/99999` show the "not found" message but answer 200; make them answer 404 when the pages get server `load` functions.
+- L7: native review of phase 1 did not run; the tool stopped with `managed_assets_outdated` and needs a sync outside the project (owner's decision).

@@ -25,7 +25,7 @@
 ## Architecture
 
 *   **Backend:** Amplify Gen 3 (`amplify.jsonc`, SQL in `migrations/`), not used by the pages yet. All data is still mock data in `src/lib/stores/mockData.ts` (Song, Artist, Album interfaces + arrays). No API calls.
-*   **Routes:** `/` (home), `/albums/[slug]`, `/artists/[slug]`, `/songs/[id]`, `/auth`, `/upload`
+*   **Routes:** `/` (home), `/albums`, `/albums/[slug]`, `/artists`, `/artists/[slug]`, `/songs/[id]`, `/auth`, `/upload`
 *   **Components** in `src/lib/components/`: Header, NavigationTabs, SongCard, AlbumCard, ArtistCard
 *   **`$lib`** maps to `src/lib/` (SvelteKit default)
 
