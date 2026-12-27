@@ -3,7 +3,7 @@
   import { page } from "$app/stores";
 
   const tabs = [
-    { label: "Home", href: base, icon: "home" },
+    { label: "Home", href: `${base}/`, icon: "home" },
     { label: "Artists", href: `${base}/artists`, icon: "users" },
     { label: "Albums", href: `${base}/albums`, icon: "disc" },
   ];

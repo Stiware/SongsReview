@@ -13,8 +13,7 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-auto": "^7.0.1",
-		"@sveltejs/adapter-static": "^3.0.10",
+		"@aws-amplifygen3/adapter-sveltekit": "^1.0.1",
 		"@sveltejs/kit": "^2.63.0",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"@types/node": "^26.1.1",
@@ -22,5 +21,11 @@
 		"svelte-check": "^4.6.0",
 		"typescript": "^6.0.3",
 		"vite": "^8.0.16"
+	},
+	"dependencies": {
+		"@aws-amplifygen3/auth-js": "^1.0.0",
+		"@aws-amplifygen3/backend-client-js": "^1.0.0",
+		"@aws-amplifygen3/db-js": "^1.0.0",
+		"@aws-amplifygen3/postgrest-js": "^1.0.0"
 	}
 }

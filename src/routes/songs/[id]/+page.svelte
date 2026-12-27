@@ -9,7 +9,7 @@
 <div class="song-detail">
   {#if song}
     <div class="back-link">
-      <a href={base}>&larr; Back to Home</a>
+      <a href="{base}/">&larr; Back to Home</a>
     </div>
     <div class="detail-card">
       <img class="cover" src={song.coverUrl} alt={song.title} />
@@ -67,7 +67,7 @@
   {:else}
     <div class="not-found">
       <h1>Song not found</h1>
-      <a href={base}>Go back home</a>
+      <a href="{base}/">Go back home</a>
     </div>
   {/if}
 </div>
