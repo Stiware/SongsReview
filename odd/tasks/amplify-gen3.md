@@ -20,7 +20,7 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 ## Tasks
 
 - [x] T1: Phase 1, base (S1-S6) | inline | commit: e90b42c
-- [ ] T2: Phase 2, database (S7) | commit: pending
+- [x] T2: Phase 2, database (S7) | commit: 37854f7
 - [ ] T3: Phase 3, Google sign-in (S8) | commit: pending
 - [ ] T4: Phase 4, catalog (S9) | commit: pending
 - [ ] T5: Phase 5, connect the frontend (S5, S10) | commit: pending
