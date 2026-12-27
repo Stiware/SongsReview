@@ -33,7 +33,23 @@ const TIMEOUT_MS = 5000;
 /** Most reviews a song or album page lists; the count and average cover all of them. */
 const PAGE_REVIEWS = 200;
 
-const limit = () => AbortSignal.timeout(TIMEOUT_MS);
+/** The admin check only adds "Delete" links, so it may not hold the page. */
+const ADMIN_TIMEOUT_MS = 1500;
+
+const limit = (ms = TIMEOUT_MS) => AbortSignal.timeout(ms);
+
+/** One line in the server log; never the text, the token or who wrote it. */
+function logFailure(what: string, cause: unknown) {
+	const { status, code, message } = (cause ?? {}) as { status?: number; code?: string; message?: string };
+	console.error(`reviews: ${what} failed`, { status, code, message: String(message ?? cause).slice(0, 200) });
+}
+
+/** A write's answer, logged when the backend, not the visitor, is at fault. */
+function checked(what: string, answer: { status: number; data: unknown; error: unknown }) {
+	const result = answerOf(answer);
+	if (!result.ok && result.reason === 'unavailable') logFailure(what, { ...(answer.error as object), status: answer.status });
+	return result;
+}
 
 /** A client that sends this user's token: their own role and rows. */
 function userClient(token: string) {
@@ -52,14 +68,18 @@ function clients() {
 const writer: ReviewWriter = {
 	async saveWork(kind, mbid) {
 		const { data, error } = await clients().writer.rpc('save_work', { work_kind: kind, work_mbid: mbid }).abortSignal(limit());
-		if (error) throw new Error(error.message);
+		if (error) {
+			logFailure('saving the work', error);
+			throw new Error(error.message);
+		}
 		return data === null || data === undefined ? null : Number(data);
 	},
 	async insert(token, row) {
-		return answerOf(await userClient(token).from('reviews').insert(row).select('id').abortSignal(limit()));
+		return checked('writing', await userClient(token).from('reviews').insert(row).select('id').abortSignal(limit()));
 	},
 	async update(token, userId, workId, change) {
-		return answerOf(
+		return checked(
+			'editing',
 			await userClient(token)
 				.from('reviews')
 				.update(change)
@@ -70,7 +90,7 @@ const writer: ReviewWriter = {
 		);
 	},
 	async remove(token, reviewId) {
-		return answerOf(await userClient(token).from('reviews').delete().eq('id', reviewId).select('id').abortSignal(limit()));
+		return checked('deleting', await userClient(token).from('reviews').delete().eq('id', reviewId).select('id').abortSignal(limit()));
 	}
 };
 
@@ -151,7 +171,7 @@ export interface WorkReviews {
 async function isAdmin(token: string | null): Promise<boolean> {
 	if (!token) return false;
 	try {
-		const { data, error } = await userClient(token).from('admins').select('user_id').limit(1).abortSignal(limit());
+		const { data, error } = await userClient(token).from('admins').select('user_id').limit(1).abortSignal(limit(ADMIN_TIMEOUT_MS));
 		return !error && Array.isArray(data) && data.length > 0;
 	} catch {
 		return false;
@@ -162,24 +182,29 @@ async function isAdmin(token: string | null): Promise<boolean> {
 export async function reviewsOf(kind: WorkKind, mbid: string, locals: App.Locals): Promise<WorkReviews> {
 	try {
 		const { reader } = clients();
-		const [feed, ratings, admin] = await Promise.all([
-			reader
-				.from('review_feed')
-				.select(FEED_COLUMNS)
-				.eq('kind', kind)
-				.eq('mbid', mbid)
+		const feedOf = () => reader.from('review_feed').select(FEED_COLUMNS).eq('kind', kind).eq('mbid', mbid);
+		const [feed, own, ratings, admin] = await Promise.all([
+			feedOf()
 				.order('created_at', { ascending: false })
 				.order('id', { ascending: false })
 				.limit(PAGE_REVIEWS)
 				.abortSignal(limit()),
+			// The reader's own review, however old it is.
+			locals.user
+				? feedOf().eq('user_id', locals.user.id).limit(1).abortSignal(limit())
+				: Promise.resolve({ data: [], error: null }),
 			reader.from('work_ratings').select('review_count,average_rating').eq('kind', kind).eq('mbid', mbid).limit(1).abortSignal(limit()),
 			locals.user ? isAdmin(locals.accessToken) : Promise.resolve(false)
 		]);
-		if (feed.error || ratings.error) throw new Error('read failed');
+		const failed = feed.error ?? own.error ?? ratings.error;
+		if (failed) throw failed;
+		const rows = [...((feed.data ?? []) as unknown as FeedRow[])];
+		for (const row of (own.data ?? []) as unknown as FeedRow[]) if (!rows.some((r) => r.id === row.id)) rows.push(row);
 		const viewer = locals.user ? { userId: locals.user.id, isAdmin: admin } : null;
 		const summary = toRatingSummary((ratings.data?.[0] as { review_count: number; average_rating: number | null }) ?? null);
-		return { reviews: toReviewList((feed.data ?? []) as unknown as FeedRow[], viewer, new Date()), ...summary, unavailable: false };
-	} catch {
+		return { reviews: toReviewList(rows, viewer, new Date()), ...summary, unavailable: false };
+	} catch (cause) {
+		logFailure('reading', cause);
 		return { reviews: [], count: 0, average: null, unavailable: true };
 	}
 }
@@ -199,12 +224,13 @@ export async function homeReviews(view: HomeView): Promise<{ latest: HomeReview[
 				? feed().eq('rating', 5).limit(HOME_FIVE_STAR_LIMIT).abortSignal(limit())
 				: Promise.resolve({ data: [], error: null })
 		]);
-		if (latest.error || fiveStar.error) throw new Error('read failed');
+		if (latest.error ?? fiveStar.error) throw latest.error ?? fiveStar.error;
 		const now = new Date();
 		const toHome = (rows: unknown) => ((rows ?? []) as FeedRow[]).map((row) => toHomeReview(row, now));
 		const picked = pickHomeReviews(toHome(latest.data), toHome(fiveStar.data));
 		return { ...picked, unavailable: false };
-	} catch {
+	} catch (cause) {
+		logFailure('reading the home', cause);
 		return { latest: [], reviewOfTheDay: null, unavailable: true };
 	}
 }

@@ -146,7 +146,7 @@ test('signed out, nothing is called and the text is kept', async () => {
 	assert.deepEqual(await actions.remove(signedOut, form({ review: '3' })), {
 		ok: false,
 		status: 401,
-		message: REVIEW_MESSAGES.signedOut
+		message: REVIEW_MESSAGES.deleteSignedOut
 	});
 	assert.deepEqual(calls, []);
 });
@@ -186,7 +186,7 @@ test('an id we have not saved is refused before any review is written', async ()
 
 test('an existing review is updated: insert first, then update on conflict', async () => {
 	const { calls, actions } = writer({ insert: async () => ({ ok: false, reason: 'conflict' }) });
-	assert.deepEqual(await actions.write(signedIn, song, form({ rating: '2', body: 'Changed' })), { ok: true });
+	assert.deepEqual(await actions.write(signedIn, song, form({ rating: '2', body: 'Changed', edit: '1' })), { ok: true });
 	assert.deepEqual(calls.slice(1), [
 		['insert', 'jwt-1', { work_id: 7, rating: 2, body: 'Changed' }],
 		['update', 'jwt-1', 'u1', 7, { rating: 2, body: 'Changed' }]
@@ -198,7 +198,7 @@ test('an update that changes no row is "not allowed or gone", never a success', 
 		insert: async () => ({ ok: false, reason: 'conflict' }),
 		update: async () => ({ ok: true, rows: 0 })
 	});
-	assert.deepEqual(await actions.write(signedIn, song, form({ rating: '2', body: 'Changed' })), {
+	assert.deepEqual(await actions.write(signedIn, song, form({ rating: '2', body: 'Changed', edit: '1' })), {
 		ok: false,
 		status: 409,
 		message: REVIEW_MESSAGES.notSaved,
@@ -221,13 +221,35 @@ test('an expired session or a failing backend gives a clear message and keeps th
 	];
 	for (const [override, status, message] of cases) {
 		const { actions } = writer(override);
-		assert.deepEqual(await actions.write(signedIn, song, form({ rating: '3', body: 'Line 1\nLine 2' })), {
+		assert.deepEqual(await actions.write(signedIn, song, form({ rating: '3', body: 'Line 1\nLine 2', edit: '1' })), {
 			ok: false,
 			status,
 			message,
 			values: { rating: '3', body: 'Line 1\nLine 2' }
 		});
 	}
+});
+
+test('a new review never replaces an existing one without saying so', async () => {
+	const { calls, actions } = writer({ insert: async () => ({ ok: false, reason: 'conflict' }) });
+	assert.deepEqual(await actions.write(signedIn, song, form({ rating: '1', body: 'Second thoughts' })), {
+		ok: false,
+		status: 409,
+		message: REVIEW_MESSAGES.exists,
+		values: { rating: '1', body: 'Second thoughts' }
+	});
+	assert.equal(calls.some(([name]) => name === 'update'), false);
+});
+
+test('a repeated rating or text is refused', () => {
+	const twice = (name: string, a: string, b: string) => {
+		const f = form({ rating: '4', body: 'x' });
+		f.set(name, a);
+		f.append(name, b);
+		return readReviewForm(f);
+	};
+	assert.equal(twice('rating', '2', '5').ok, false);
+	assert.equal(twice('body', 'a', 'b').ok, false);
 });
 
 // ---------------------------------------------------------------- deleting (S20a)
@@ -259,8 +281,9 @@ test('a bad review id, an expired session or a failing backend', async () => {
 	assert.deepEqual(await expired.actions.remove(signedIn, form({ review: '1' })), {
 		ok: false,
 		status: 401,
-		message: REVIEW_MESSAGES.expired
+		message: REVIEW_MESSAGES.deleteExpired
 	});
+	assert.equal((await expired.actions.remove(signedOut, form({ review: '1' })) as { message: string }).message, REVIEW_MESSAGES.deleteSignedOut);
 	const down = writer({ remove: async () => { throw new Error('down'); } });
 	assert.deepEqual(await down.actions.remove(signedIn, form({ review: '1' })), {
 		ok: false,

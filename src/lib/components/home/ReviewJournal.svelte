@@ -30,7 +30,7 @@
         </p>
         <p><Stars rating={featured.rating} /> <span class="by">{featured.author}, {featured.when}</span></p>
         <div class="actions">
-          <a class="btn primary" href="{href}#review-form">Write a review<span class="sr"> of {featured.work.title}</span></a>
+          <a class="btn primary" href="{href}#reviews">Write a review<span class="sr"> of {featured.work.title}</span></a>
           <a class="btn" href="{href}#listen">Listen<span class="sr"> to {featured.work.title}</span></a>
         </div>
       </div>

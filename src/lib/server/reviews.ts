@@ -93,8 +93,10 @@ export function createReviewActions(writer: ReviewWriter) {
 		const { token, user } = session;
 		const review = { rating: read.rating, body: read.body };
 		let answer = await attempt(() => writer.insert(token, { work_id: workId, ...review }));
-		// One review per user and work: theirs already exists, so this is an edit.
+		// One review per user and work: theirs already exists. Replace it only when they were
+		// editing it; a page that could not show it must not overwrite it silently.
 		if (!answer.ok && answer.reason === 'conflict') {
+			if (form.get('edit') !== '1') return failed(409, REVIEW_MESSAGES.exists);
 			answer = await attempt(() => writer.update(token, user.id, workId, review));
 			if (answer.ok && answer.rows === 0) return failed(409, REVIEW_MESSAGES.notSaved);
 		}
@@ -105,7 +107,7 @@ export function createReviewActions(writer: ReviewWriter) {
 
 	/** Deletes a review: the author's own, or any for an admin (row level security decides). */
 	async function remove(session: ReviewSession, form: FormData): Promise<ActionOutcome> {
-		if (!session.user || !session.token) return { ok: false, status: 401, message: REVIEW_MESSAGES.signedOut };
+		if (!session.user || !session.token) return { ok: false, status: 401, message: REVIEW_MESSAGES.deleteSignedOut };
 		const id = readReviewId(form.get('review'));
 		if (id === null) return { ok: false, status: 400, message: REVIEW_MESSAGES.notAllowed };
 		const { token } = session;
@@ -113,7 +115,7 @@ export function createReviewActions(writer: ReviewWriter) {
 		if (answer.ok) {
 			return answer.rows > 0 ? { ok: true } : { ok: false, status: 404, message: REVIEW_MESSAGES.notAllowed };
 		}
-		if (answer.reason === 'expired') return { ok: false, status: 401, message: REVIEW_MESSAGES.expired };
+		if (answer.reason === 'expired') return { ok: false, status: 401, message: REVIEW_MESSAGES.deleteExpired };
 		if (answer.reason === 'unavailable') return { ok: false, status: 503, message: REVIEW_MESSAGES.deleteUnavailable };
 		return { ok: false, status: 404, message: REVIEW_MESSAGES.notAllowed };
 	}

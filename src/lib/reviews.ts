@@ -18,6 +18,9 @@ export const REVIEW_MESSAGES = {
 	unavailable: "We couldn't save your review right now. Please try again in a moment; your text is kept below.",
 	refused: 'Your review was not accepted. Please check the rating and the text.',
 	notSaved: 'Your review could not be saved: it was changed or deleted meanwhile. Please try again.',
+	exists: 'You already reviewed this. Your text below has not been saved: save again to replace your earlier review.',
+	deleteSignedOut: 'Sign in to delete your review.',
+	deleteExpired: 'Your session has expired. Sign in again to delete the review.',
 	notAllowed: 'That review is not yours, or it was already deleted.',
 	deleteUnavailable: "We couldn't delete the review right now. Please try again in a moment."
 } as const;
@@ -41,6 +44,7 @@ export type ReviewForm =
 
 interface FormLike {
 	get(name: string): unknown;
+	getAll(name: string): unknown[];
 }
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
@@ -52,11 +56,13 @@ const text = (value: unknown) => (typeof value === 'string' ? value : '');
 export function readReviewForm(form: FormLike): ReviewForm {
 	const values = { rating: text(form.get('rating')), body: text(form.get('body')) };
 	const errors: { rating?: string; body?: string } = {};
-	const rating = /^[1-5]$/.test(values.rating) ? Number(values.rating) : null;
+	// Each field comes exactly once: which of two values was meant is not ours to guess.
+	const once = (name: string) => form.getAll(name).length === 1;
+	const rating = once('rating') && /^[1-5]$/.test(values.rating) ? Number(values.rating) : null;
 	if (rating === null) errors.rating = REVIEW_MESSAGES.rating;
 	const body = values.body.replace(/\r\n?/g, '\n').trim();
 	const length = textLength(body);
-	if (!hasVisibleText(body)) errors.body = REVIEW_MESSAGES.empty;
+	if (!once('body') || !hasVisibleText(body)) errors.body = REVIEW_MESSAGES.empty;
 	else if (length > MAX_REVIEW_LENGTH) errors.body = REVIEW_MESSAGES.tooLong(length);
 	if (rating === null || errors.body) return { ok: false, errors, values };
 	return { ok: true, rating, body };

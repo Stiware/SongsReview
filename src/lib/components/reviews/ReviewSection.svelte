@@ -9,7 +9,7 @@
   import { signInHref } from "$lib/auth";
   import Stars from "$lib/components/home/Stars.svelte";
   import { MAX_REVIEW_LENGTH, textLength, type ReviewView } from "$lib/reviews";
-    import StarInput from "./StarInput.svelte";
+  import StarInput from "./StarInput.svelte";
 
   interface Reviews {
     reviews: ReviewView[];
@@ -34,17 +34,18 @@
   const writeResult = $derived(form?.action === "write" ? form : null);
   const deleteResult = $derived(form?.action === "delete" ? form : null);
   const editing = $derived(page.url.searchParams.has("edit") || !!writeResult);
-  const showForm = $derived((!!user && (!mine || editing)) || !!writeResult?.values);
-  const values = $derived(
-    writeResult?.values ?? (mine ? { rating: String(mine.rating), body: mine.body } : { rating: "", body: "" })
-  );
+  // Without the list we can't tell whether the reader has a review: no blank form then.
+  const showForm = $derived((!!user && !reviews.unavailable && (!mine || editing)) || !!writeResult?.values);
+  // Plain strings, so reading the page data again does not undo what is being typed.
+  const savedRating = $derived(writeResult?.values?.rating ?? (mine ? String(mine.rating) : ""));
+  const savedBody = $derived(writeResult?.values?.body ?? mine?.body ?? "");
   const confirming = $derived.by(() => {
     const target = Number(page.url.searchParams.get("delete"));
     return reviews.reviews.find((r) => r.id === target && r.canDelete) ?? null;
   });
 
   // Starts from the form's value; typing then changes it.
-  let body = $derived(values.body);
+  let body = $derived(savedBody);
   const length = $derived(textLength(body.replace(/\r\n?/g, "\n").trim()));
 
   let confirmBox: HTMLElement | undefined = $state();
@@ -92,7 +93,8 @@
           {#if !user}<a href={base + signInHref(path)}>Sign in</a>{/if}
         </p>
       {/if}
-      <StarInput value={values.rating} error={writeResult?.errors?.rating ?? null} errorId="{id}-rating-error" />
+      {#if mine}<input type="hidden" name="edit" value="1" />{/if}
+      <StarInput value={savedRating} error={writeResult?.errors?.rating ?? null} errorId="{id}-rating-error" />
       <label class="label" for="{id}-body">Your review</label>
       <textarea
         id="{id}-body"
