@@ -1,0 +1,28 @@
+{
+  "title": "Home, light mode",
+  "brief": "Home page of a music review app for about ten friends, light mode: find a song fast and read what others wrote",
+  "feature": "odd/tasks/amplify-gen3.md",
+  "artboards": [
+    {
+      "file": "01-refined-list.html",
+      "title": "Refined list",
+      "tradeoff": "Closest to today's page and quickest to build; the home stays plain",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-search-first.html",
+      "title": "Search first",
+      "tradeoff": "Puts the most used action in front; review texts move to the song page",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-review-journal.html",
+      "title": "Review journal",
+      "tradeoff": "Most personality, people's words lead; shows fewer songs at once and needs good reviews",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
