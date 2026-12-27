@@ -9,7 +9,7 @@ import { after, before, test } from 'node:test';
 const KEY = 'hpk_v1.local';
 const RUN = randomUUID().slice(0, 8);
 const PASSWORD = randomUUID();
-const DEEZER_ID = 9_000_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
+const MBID = randomUUID();
 
 type Row = Record<string, unknown>;
 type Reply = { status: number; body: any };
@@ -84,9 +84,9 @@ before(async () => {
 	api = cli('status', '--output', 'text', '--query', 'data.endpoint').trim();
 	[alice, bob, admin] = [await signUp('alice'), await signUp('bob'), await signUp('admin')];
 	const works = sql(
-		`insert into public.works (kind, title, artist, artist_slug, slug, deezer_id) values
-		('song', 'Test song', 'Test artist', 'test-artist', 'test-song', ${DEEZER_ID}),
-		('album', 'Test album', 'Test artist', 'test-artist', 'test-album', ${DEEZER_ID})
+		`insert into public.works (kind, title, artist, artist_slug, slug, mbid) values
+		('song', 'Test song', 'Test artist', 'test-artist', 'test-song', '${MBID}'),
+		('album', 'Test album', 'Test artist', 'test-artist', 'test-album', '${MBID}')
 		returning id, kind`
 	);
 	song = Number(works.find((w) => w.kind === 'song')?.id);
@@ -101,7 +101,7 @@ before(async () => {
 
 after(() => {
 	const cleanup = [
-		() => sql(`delete from public.works where deezer_id = ${DEEZER_ID} returning id`),
+		() => sql(`delete from public.works where mbid = '${MBID}' returning id`),
 		() => admin && sql(`delete from public.admins where user_id = '${admin.id}' returning user_id`),
 		...emails.map((email) => () => cli('backend', 'user', 'delete', '--email', email, '--yes'))
 	];
@@ -245,7 +245,7 @@ test('signed-in users, admins included, cannot write works', async () => {
 	for (const user of [alice, admin]) {
 		assertDenied(
 			await call(user, 'POST', 'works', {
-				kind: 'song', title: 'x', artist: 'x', artist_slug: 'x', slug: 'x', deezer_id: 1
+				kind: 'song', title: 'x', artist: 'x', artist_slug: 'x', slug: 'x', mbid: randomUUID()
 			})
 		);
 		assertDenied(await call(user, 'PATCH', `works?id=eq.${song}`, { title: 'x' }));
@@ -253,22 +253,23 @@ test('signed-in users, admins included, cannot write works', async () => {
 	}
 });
 
-test('the server role saves works, once per kind and Deezer id', async () => {
-	const insert = (kind: string, deezerId: number) =>
+test('the server role saves works, once per kind and MusicBrainz id', async () => {
+	const serverMbid = randomUUID();
+	const insert = (kind: string) =>
 		execFileSync('curl', [
 			'-s', '-o', '/dev/null', '-w', '%{http_code}', '-X', 'POST', `${api}/rest/works`,
 			'--aws-sigv4', 'aws:amz:us-east-1:local', '--user', 'local:local',
 			'-H', 'content-type: application/json',
 			'-d', JSON.stringify({
-				kind, title: 'Server', artist: 'x', artist_slug: 'x', slug: 'x', deezer_id: deezerId
+				kind, title: 'Server', artist: 'x', artist_slug: 'x', slug: 'x', mbid: serverMbid
 			})
 		], { encoding: 'utf8' });
 	try {
-		assert.equal(insert('song', DEEZER_ID + 1), '201');
-		assert.equal(insert('song', DEEZER_ID + 1), '409');
-		assert.equal(insert('album', DEEZER_ID + 1), '201');
+		assert.equal(insert('song'), '201');
+		assert.equal(insert('song'), '409');
+		assert.equal(insert('album'), '201');
 	} finally {
-		sql(`delete from public.works where deezer_id = ${DEEZER_ID + 1} returning id`);
+		sql(`delete from public.works where mbid = '${serverMbid}' returning id`);
 	}
 });
 
@@ -295,8 +296,8 @@ test("upserts cannot take over another user's review, a work or an admin row", a
 		);
 		assert.equal(await upsert(bob, 'reviews?on_conflict=id', { ...change, id }), 400);
 		assert.equal(
-			await upsert(bob, 'works?on_conflict=kind,deezer_id', {
-				kind: 'song', title: 'x', artist: 'x', artist_slug: 'x', slug: 'x', deezer_id: DEEZER_ID
+			await upsert(bob, 'works?on_conflict=kind,mbid', {
+				kind: 'song', title: 'x', artist: 'x', artist_slug: 'x', slug: 'x', mbid: MBID
 			}),
 			403
 		);

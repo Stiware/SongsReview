@@ -92,10 +92,10 @@ export type Database = {
           artist_slug: string
           cover_url: string | null
           created_at: string
-          deezer_id: number
           id: number
           isrc: string | null
           kind: string
+          mbid: string
           slug: string
           title: string
           upc: string | null
@@ -105,10 +105,10 @@ export type Database = {
           artist_slug: string
           cover_url?: string | null
           created_at?: string
-          deezer_id: number
           id?: never
           isrc?: string | null
           kind: string
+          mbid: string
           slug: string
           title: string
           upc?: string | null
@@ -118,10 +118,10 @@ export type Database = {
           artist_slug?: string
           cover_url?: string | null
           created_at?: string
-          deezer_id?: number
           id?: never
           isrc?: string | null
           kind?: string
+          mbid?: string
           slug?: string
           title?: string
           upc?: string | null

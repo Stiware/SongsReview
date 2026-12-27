@@ -17,18 +17,22 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - S10: Phase 5. "Listo cuando: `pnpm run check` y `pnpm run build` pasan."
 - S11: Phase 6, deployment (ask permission first).
 
+- S9 (source changed by L15): the same as the plan's phase 4 with MusicBrainz instead of Deezer: "utiliza musicbrainz y continua con la estructura  original". `works` is keyed by `mbid`: the recording MBID for songs, the release-group MBID for albums.
 - S12: "quiero ver que todo funcine antes de comenzar a implmentar el login con google". Search and correct covers work before T3:
-  - S12a: `GET /api/search?q=&kind=` queries Deezer from the server only. `kind` is `song` or `album`; `q` is trimmed, 1 to 100 characters. Bad input answers 400 with a JSON message, without calling Deezer. Deezer failures, timeouts (5 s) and its HTTP 200 `{"error":...}` bodies answer 502, or 503 for quota (code 4). No session required until T3.
-  - S12b: The header search box opens `/search?q=...`, which lists real songs and albums with cover, title, artist (and album for songs), linking to each item's Deezer page in a new tab. It has empty-query, no-results and error states, works without JavaScript, and keeps the query in the box.
-  - S12c: Sample songs, albums and artists show their correct cover or picture instead of `picsum.photos`.
-  - S12d: No Deezer metadata is stored (see L13): sample data keeps only Deezer ids, as `https://api.deezer.com/album/<id>/image?size=big` and `https://api.deezer.com/artist/<id>/image?size=big`; search responses are not saved or cached.
-  - S12e: Existing design is kept (S5): reuse the current card look, CSS variables, dark mode and English UI copy.
+  - S12a: `GET /api/search?q=&kind=` queries MusicBrainz from the server only. `kind` is `song` or `album`; `q` is trimmed, 1 to 100 characters, with Lucene syntax escaped. Bad input answers 400 with a JSON message, without calling upstream. No session required until T3.
+  - S12b: MusicBrainz rules: a `User-Agent` of `SongReview/0.1 (https://github.com/Stiware/SongsReview)`, at most 1 request per second per process, and 503 retried after `Retry-After`, within 10 seconds in total. Past that, answer 503 "busy, try again"; other failures answer 502. Results are cached in memory (10 minutes, bounded size).
+  - S12c: Results are ordered by ListenBrainz listen counts and duplicates (same title and artist) merged. If ListenBrainz fails, MusicBrainz order is used. First result: "bohemian rhapsody queen" Queen, "blinding lights the weeknd" The Weeknd, "yesterday beatles" The Beatles (songs); "thriller" Michael Jackson, "21 adele" Adele (albums).
+  - S12d: The header search box opens `/search?q=...`, which lists real songs and albums with cover, title and artist (and album for songs). It has loading, empty-query, no-results, busy and error states, works without JavaScript, keeps the query in the box, and suggests adding the artist's name. A missing cover shows a placeholder.
+  - S12e: Sample songs, albums and artists show their correct cover or picture instead of `picsum.photos`: covers from the Cover Art Archive by release group, artist photos from the Wikimedia Commons file MusicBrainz links, with a credit link to that file on the artist page.
+  - S12f: Existing design is kept (S5): reuse the current card look, CSS variables, dark mode and English UI copy.
+- S13: "debe quedar en alguna parte uno o varios enlaces para escuchar la canción en diferentes plataformas". A "Listen on" group with Spotify, Apple Music, YouTube, YouTube Music, Deezer and Tidal search links built from title and artist, opening in a new tab. Shown on `/songs/[id]`, `/albums/[slug]` and each search result.
 
 ## Tasks
 
 - [x] T1: Phase 1, base (S1-S6) | inline | commit: e90b42c
 - [x] T2: Phase 2, database (S7) | commit: 37854f7
-- [ ] T2b: Deezer search and real covers (S5, S12) | worker | commit: pending
+- [ ] T2b: Key works by MusicBrainz id (S7, S9) | inline | commit: pending
+- [ ] T2c: MusicBrainz search, real covers and listening links (S5, S12, S13) | worker | commit: pending
 - [ ] T3: Phase 3, Google sign-in (S8) | commit: pending
 - [ ] T4: Phase 4, catalog (S9) | commit: pending
 - [ ] T5: Phase 5, connect the frontend (S5, S10) | commit: pending
@@ -50,3 +54,5 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L12 (owner, verbatim): "antes de implementar los logins, no veo que me busque las canciones ni me traiga las portadas correctas ¿el buscador con la api de dezeer esta en el plan?" Proposed doing search and real covers before T3; waiting for the owner's answer.
 - L13 (Deezer terms, 27 October 2026, https://developers.deezer.com/termsofuse): section III.4 forbids extracting content, metadata included, to "make a separate database" or "any local copy"; use is non-commercial only. Phase 4 as planned (saving title, artist and cover in `works`) conflicts with this. The owner must decide before T4: store only Deezer ids and read the rest live, use an open source such as MusicBrainz, or ask Deezer for permission.
 - L14 (owner, verbatim): "sí quiero ver que todo funcine antes de comenzar a implmentar el login con google y proximamente con spotify ya que amplify parece soportar ambos". Amplify supports `spotify` as a built-in provider; Spotify development mode allows 5 users and needs a Premium owner.
+- L15 (owner, verbatim): "creo que es mejor la segunda no quisiera depender de los terminos de una empresa. utiliza musicbrainz y continua con la estructura  original. claro despues de esto lo correcto sería poder escuchar la canción por lo que si no está en el plan de trabajo añade que debe quedar en alguna parte uno o varios enlaces para escuchar la canción en diferentes plataformas". Replaces Deezer everywhere, including `odd/amplify-plan.md`.
+- L16 (probes, 27 December 2026): MusicBrainz core data is CC0, so storing it is allowed. Its search has no popularity order, and its servers answered 503 "currently busy" often that day, hence S12b and S12c. Title-only searches of much-covered songs ("blinding lights", "yesterday") can miss the famous version, because only the first 100 matches are ranked. ListenBrainz's own search ranked worse. Covers took 2 to 4 seconds.

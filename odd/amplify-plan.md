@@ -1,5 +1,7 @@
 # SongReview en AWS Amplify (Gen 3): plan de implementación para una IA
 
+> **Cambio del 27 de diciembre de 2026:** el catálogo usa MusicBrainz en vez de Deezer (sus términos prohíben guardar sus datos). Donde este plan dice Deezer o `deezer_id`, vale MusicBrainz y `mbid`. Las páginas de canciones y álbumes llevan enlaces para escuchar en varias plataformas. Detalle: S9, S12 y S13 en `odd/tasks/amplify-gen3.md`.
+
 Fecha: 22 de diciembre de 2026.
 
 ## 0. Instrucciones para la IA
