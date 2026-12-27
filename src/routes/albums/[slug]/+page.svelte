@@ -18,6 +18,12 @@
     if (!(tracks instanceof Promise) && tracks.status === "pending") invalidate("app:album-tracks");
   });
 
+  // A link that only adds `?tracks=1` changes nothing the load depends on, so ask again here.
+  function retry(event: MouseEvent) {
+    event.preventDefault();
+    invalidate("app:album-tracks");
+  }
+
   function totalLength(state: TrackState): string | null {
     if (state.status !== "ok" || state.tracks.some((t) => !t.lengthMs)) return null;
     return formatDuration(state.tracks.reduce((sum, t) => sum + (t.lengthMs ?? 0), 0));
@@ -61,7 +67,7 @@
         MusicBrainz has no track list for this album yet.
       {:else}
         The full track list is not available right now: MusicBrainz is busy.
-        <a href={loadHref}>Try again</a>
+        <a href={loadHref} onclick={retry}>Try again</a>
       {/if}
     </p>
     {#if data.songs.length > 0}
