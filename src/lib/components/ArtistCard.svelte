@@ -1,18 +1,25 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import type { Artist } from "$lib/stores/mockData";
+  import Cover from "$lib/components/Cover.svelte";
+  import { formatCount } from "$lib/browse";
 
-  let { artist }: { artist: Artist } = $props();
+  // One artist in a grid: the credited photo, or the cover of their most listened album.
+  let {
+    href,
+    name,
+    imageUrl,
+    albumCount,
+    songCount,
+  }: { href: string; name: string; imageUrl: string | null; albumCount: number; songCount: number } = $props();
 </script>
 
-<a href="{base}/artists/{artist.slug}" class="artist-card">
-  <img class="image" src={artist.imageUrl} alt={artist.name} loading="lazy" />
-  <h3 class="name">{artist.name}</h3>
-  <p class="genre">{artist.genre}</p>
-  <div class="stats">
-    <span>{artist.songCount} songs</span>
-    <span>{artist.albumCount} albums</span>
-  </div>
+<a href="{base}{href}" class="artist-card">
+  <span class="image"><Cover src={imageUrl} /></span>
+  <span class="name">{name}</span>
+  <span class="stats">
+    <span>{formatCount(albumCount, "album", "albums")}</span>
+    <span>{formatCount(songCount, "song", "songs")}</span>
+  </span>
 </a>
 
 <style>
@@ -20,6 +27,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    min-width: 0;
     text-align: center;
     padding: 20px;
     background: var(--bg-card);
@@ -41,27 +49,22 @@
     width: 120px;
     height: 120px;
     border-radius: 50%;
-    object-fit: cover;
     margin-bottom: 12px;
   }
 
   .name {
-    margin: 0;
+    max-width: 100%;
     font-size: 1.05rem;
     font-weight: 600;
     color: var(--text-primary);
-  }
-
-  .genre {
-    margin: 4px 0 0;
-    font-size: 0.85rem;
-    color: var(--primary-text);
-    font-weight: 500;
+    overflow-wrap: anywhere;
   }
 
   .stats {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 12px;
     margin-top: 8px;
     font-size: 0.78rem;
     color: var(--text-tertiary);
@@ -76,15 +79,7 @@
       height: 80px;
     }
     .stats {
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .stats {
-      gap: 8px;
+      gap: 2px 8px;
     }
   }
 </style>

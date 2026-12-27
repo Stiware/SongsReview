@@ -5,6 +5,7 @@
   import { base } from "$app/paths";
   import { goto } from "$app/navigation";
   import Cover from "$lib/components/Cover.svelte";
+  import { albumPath, slugify, songPath } from "$lib/browse";
 
   /** One saved item from `/api/search?saved=1`; the review fields may be missing. */
   interface SavedItem {
@@ -36,7 +37,6 @@
   let requestId = 0;
 
   const trimmed = $derived(query.trim());
-  const searchHref = (q: string) => `${base}/search?${new URLSearchParams({ q })}`;
   const moreHref = $derived(`${base}/search?${new URLSearchParams({ q: trimmed, more: "1" })}`);
   const showPanel = $derived(open && trimmed.length >= MIN_CHARS && (status === "done" || status === "failed"));
   const announcement = $derived(
@@ -107,8 +107,9 @@
   }
 
   function itemHref(item: SavedItem) {
-    // Saved items have no page of their own yet: the full search finds them.
-    return searchHref(`${item.title} ${item.artist}`);
+    // Each item opens its own page (S17d). The album address is computed here; the server
+    // redirects it if the database's slug differs.
+    return base + (item.kind === "song" ? songPath(item.mbid) : albumPath(slugify(item.title), item.mbid));
   }
 
   function onkeydown(event: KeyboardEvent) {

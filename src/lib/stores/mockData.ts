@@ -13,31 +13,6 @@ export interface Song {
   genre: string;
 }
 
-export interface Artist {
-  id: number;
-  name: string;
-  slug: string;
-  imageUrl: string;
-  /** Wikimedia Commons file page of the photo, for the credit link. */
-  imageCredit?: string;
-  genre: string;
-  songCount: number;
-  albumCount: number;
-  bio: string;
-}
-
-export interface Album {
-  id: number;
-  title: string;
-  slug: string;
-  artist: string;
-  artistSlug: string;
-  coverUrl: string;
-  year: number;
-  songCount: number;
-  genre: string;
-}
-
 function hoursAgo(h: number): Date {
   const d = new Date();
   d.setHours(d.getHours() - h);
@@ -63,28 +38,6 @@ export const songs: Song[] = [
   { id: 10, title: "Rolling in the Deep", artist: "Adele", artistSlug: "adele", album: "21", albumSlug: "21", coverUrl: "https://coverartarchive.org/release-group/e4174758-d333-4a8e-a31f-dd0edd51518e/front-500", duration: "3:48", rating: 4.7, reviewCount: 1543, createdAt: daysAgo(3), genre: "Pop" },
   { id: 11, title: "Paint It Black", artist: "The Rolling Stones", artistSlug: "the-rolling-stones", album: "Aftermath", albumSlug: "aftermath", coverUrl: "https://coverartarchive.org/release-group/26987c39-5914-483b-a897-d43ce6aad9b1/front-500", duration: "3:22", rating: 4.7, reviewCount: 1432, createdAt: daysAgo(3), genre: "Rock" },
   { id: 12, title: "Purple Rain", artist: "Prince", artistSlug: "prince", album: "Purple Rain", albumSlug: "purple-rain", coverUrl: "https://coverartarchive.org/release-group/b93a7c47-a6d4-33f2-9034-53fdd991f4ba/front-500", duration: "8:40", rating: 4.8, reviewCount: 1765, createdAt: daysAgo(4), genre: "Funk" },
-];
-
-export const artists: Artist[] = [
-  { id: 1, name: "The Weeknd", slug: "the-weeknd", imageUrl: "https://commons.wikimedia.org/wiki/Special:FilePath/The_Weeknd_Portrait_by_Brian_Ziff.jpg?width=500", imageCredit: "https://commons.wikimedia.org/wiki/File:The_Weeknd_Portrait_by_Brian_Ziff.jpg", genre: "Pop", songCount: 85, albumCount: 5, bio: "Canadian singer-songwriter known for his eclectic musical style." },
-  { id: 2, name: "Queen", slug: "queen", imageUrl: "https://commons.wikimedia.org/wiki/Special:FilePath/Queen_A_Night_At_The_Opera_%281975_Elektra_publicity_photo_02%29.jpg?width=500", imageCredit: "https://commons.wikimedia.org/wiki/File:Queen_A_Night_At_The_Opera_%281975_Elektra_publicity_photo_02%29.jpg", genre: "Rock", songCount: 180, albumCount: 15, bio: "British rock band formed in 1970, one of the best-selling music artists." },
-  { id: 3, name: "Led Zeppelin", slug: "led-zeppelin", imageUrl: "https://commons.wikimedia.org/wiki/Special:FilePath/LedZeppelinmontage.jpg?width=500", imageCredit: "https://commons.wikimedia.org/wiki/File:LedZeppelinmontage.jpg", genre: "Rock", songCount: 92, albumCount: 9, bio: "English rock band formed in 1968, pioneers of hard rock and heavy metal." },
-  { id: 4, name: "Eagles", slug: "eagles", imageUrl: "https://commons.wikimedia.org/wiki/Special:FilePath/Eagles.jpg?width=500", imageCredit: "https://commons.wikimedia.org/wiki/File:Eagles.jpg", genre: "Rock", songCount: 65, albumCount: 7, bio: "American rock band formed in 1971, known for their harmonies and country-rock sound." },
-  { id: 5, name: "Eminem", slug: "eminem", imageUrl: "https://commons.wikimedia.org/wiki/Special:FilePath/Eminem_DJ_Hero.jpg?width=500", imageCredit: "https://commons.wikimedia.org/wiki/File:Eminem_DJ_Hero.jpg", genre: "Hip Hop", songCount: 210, albumCount: 11, bio: "American rapper considered one of the greatest of all time." },
-  { id: 6, name: "Nirvana", slug: "nirvana", imageUrl: "https://commons.wikimedia.org/wiki/Special:FilePath/Nirvana_around_1992.jpg?width=500", imageCredit: "https://commons.wikimedia.org/wiki/File:Nirvana_around_1992.jpg", genre: "Grunge", songCount: 52, albumCount: 3, bio: "American rock band formed in 1987, credited with bringing grunge to the mainstream." },
-  { id: 7, name: "Michael Jackson", slug: "michael-jackson", imageUrl: "https://commons.wikimedia.org/wiki/Special:FilePath/Michael_Jackson_1983_%283x4_cropped%29_%28contrast%29.jpg?width=500", imageCredit: "https://commons.wikimedia.org/wiki/File:Michael_Jackson_1983_%283x4_cropped%29_%28contrast%29.jpg", genre: "Pop", songCount: 120, albumCount: 10, bio: "American singer known as the King of Pop, one of the best-selling artists ever." },
-  { id: 8, name: "Adele", slug: "adele", imageUrl: "https://commons.wikimedia.org/wiki/Special:FilePath/Adele_2016.jpg?width=500", imageCredit: "https://commons.wikimedia.org/wiki/File:Adele_2016.jpg", genre: "Pop", songCount: 35, albumCount: 4, bio: "English singer-songwriter known for her powerful voice and emotional ballads." },
-];
-
-export const albums: Album[] = [
-  { id: 1, title: "After Hours", slug: "after-hours", artist: "The Weeknd", artistSlug: "the-weeknd", coverUrl: "https://coverartarchive.org/release-group/78570bea-2a26-467c-a3db-c52723ceb394/front-500", year: 2020, songCount: 14, genre: "Pop" },
-  { id: 2, title: "A Night at the Opera", slug: "a-night-at-the-opera", artist: "Queen", artistSlug: "queen", coverUrl: "https://coverartarchive.org/release-group/6b47c9a0-b9e1-3df9-a5e8-50a6ce0dbdbd/front-500", year: 1975, songCount: 12, genre: "Rock" },
-  { id: 3, title: "Led Zeppelin IV", slug: "led-zeppelin-iv", artist: "Led Zeppelin", artistSlug: "led-zeppelin", coverUrl: "https://coverartarchive.org/release-group/2e61da88-39e9-3473-81d2-c964cb394952/front-500", year: 1971, songCount: 8, genre: "Rock" },
-  { id: 4, title: "Hotel California", slug: "hotel-california", artist: "Eagles", artistSlug: "eagles", coverUrl: "https://coverartarchive.org/release-group/836f349a-0434-3e8b-a0bc-261f77a9f99c/front-500", year: 1976, songCount: 9, genre: "Rock" },
-  { id: 5, title: "Nevermind", slug: "nevermind", artist: "Nirvana", artistSlug: "nirvana", coverUrl: "https://coverartarchive.org/release-group/1b022e01-4da6-387b-8658-8678046e4cef/front-500", year: 1991, songCount: 12, genre: "Grunge" },
-  { id: 6, title: "Thriller", slug: "thriller", artist: "Michael Jackson", artistSlug: "michael-jackson", coverUrl: "https://coverartarchive.org/release-group/f32fab67-77dd-3937-addc-9062e28e4c37/front-500", year: 1982, songCount: 9, genre: "Pop" },
-  { id: 7, title: "21", slug: "21", artist: "Adele", artistSlug: "adele", coverUrl: "https://coverartarchive.org/release-group/e4174758-d333-4a8e-a31f-dd0edd51518e/front-500", year: 2011, songCount: 11, genre: "Pop" },
-  { id: 8, title: "Purple Rain", slug: "purple-rain", artist: "Prince", artistSlug: "prince", coverUrl: "https://coverartarchive.org/release-group/b93a7c47-a6d4-33f2-9034-53fdd991f4ba/front-500", year: 1984, songCount: 9, genre: "Funk" },
 ];
 
 export interface Review {

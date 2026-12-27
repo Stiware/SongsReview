@@ -23,6 +23,84 @@ export type Database = {
         }
         Relationships: []
       }
+      album_tracks: {
+        Row: {
+          album_mbid: string
+          artist: string
+          disc: number
+          length_ms: number | null
+          mbid: string
+          position: number
+          title: string
+        }
+        Insert: {
+          album_mbid: string
+          artist: string
+          disc: number
+          length_ms?: number | null
+          mbid: string
+          position: number
+          title: string
+        }
+        Update: {
+          album_mbid?: string
+          artist?: string
+          disc?: number
+          length_ms?: number | null
+          mbid?: string
+          position?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      catalog_items: {
+        Row: {
+          album: string | null
+          album_slug: string | null
+          artist: string
+          artist_slug: string
+          cover_url: string | null
+          expires_at: string | null
+          id: number
+          kind: string
+          listen_count: number
+          mbid: string
+          search_text: string
+          slug: string
+          title: string
+        }
+        Insert: {
+          album?: string | null
+          album_slug?: string | null
+          artist: string
+          artist_slug?: string
+          cover_url?: string | null
+          expires_at?: string | null
+          id?: never
+          kind: string
+          listen_count?: number
+          mbid: string
+          search_text?: string
+          slug?: string
+          title: string
+        }
+        Update: {
+          album?: string | null
+          album_slug?: string | null
+          artist?: string
+          artist_slug?: string
+          cover_url?: string | null
+          expires_at?: string | null
+          id?: never
+          kind?: string
+          listen_count?: number
+          mbid?: string
+          search_text?: string
+          slug?: string
+          title?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -96,6 +174,7 @@ export type Database = {
           isrc: string | null
           kind: string
           mbid: string
+          search_text: string
           slug: string
           title: string
           upc: string | null
@@ -109,6 +188,7 @@ export type Database = {
           isrc?: string | null
           kind: string
           mbid: string
+          search_text?: string
           slug: string
           title: string
           upc?: string | null
@@ -122,6 +202,7 @@ export type Database = {
           isrc?: string | null
           kind?: string
           mbid?: string
+          search_text?: string
           slug?: string
           title?: string
           upc?: string | null
@@ -133,7 +214,41 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      catalog_artists: {
+        Args: { max_results?: number; only_slug?: string; skip?: number }
+        Returns: {
+          album_count: number
+          cover_url: string
+          listen_count: number
+          name: string
+          slug: string
+          song_count: number
+          total: number
+        }[]
+      }
+      main_artist: { Args: { value: string }; Returns: string }
+      save_album_tracks: {
+        Args: { album: string; tracks: Json }
+        Returns: undefined
+      }
+      save_catalog_items: { Args: { items: Json }; Returns: undefined }
+      search_catalog: {
+        Args: { max_results?: number; q: string; search_kind: string }
+        Returns: {
+          album: string
+          artist: string
+          average_rating: number
+          cover_url: string
+          kind: string
+          listen_count: number
+          mbid: string
+          review_count: number
+          reviewed: boolean
+          title: string
+        }[]
+      }
+      search_normalize: { Args: { value: string }; Returns: string }
+      slugify: { Args: { value: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never

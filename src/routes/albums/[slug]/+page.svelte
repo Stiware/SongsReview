@@ -1,49 +1,107 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import { page } from "$app/stores";
+  import { invalidate } from "$app/navigation";
+  import Cover from "$lib/components/Cover.svelte";
   import ListenLinks from "$lib/components/ListenLinks.svelte";
   import SongCard from "$lib/components/SongCard.svelte";
-  import { albums, songs } from "$lib/stores/mockData";
+  import TrackList from "$lib/components/browse/TrackList.svelte";
+  import { artistPath, formatCount, formatDuration, hasArtistPage, type TrackState } from "$lib/browse";
 
-  const album = albums.find((a) => a.slug === $page.params.slug);
-  const albumSongs = songs.filter((s) => s.albumSlug === $page.params.slug);
+  let { data } = $props();
+
+  const album = $derived(data.album);
+  const loadHref = $derived(`${base}${album.href}?tracks=1`);
+
+  // A full page load without a saved list answers at once; ask for the list now.
+  $effect(() => {
+    const tracks = data.tracks;
+    if (!(tracks instanceof Promise) && tracks.status === "pending") invalidate("app:album-tracks");
+  });
+
+  function totalLength(state: TrackState): string | null {
+    if (state.status !== "ok" || state.tracks.some((t) => !t.lengthMs)) return null;
+    return formatDuration(state.tracks.reduce((sum, t) => sum + (t.lengthMs ?? 0), 0));
+  }
 </script>
 
-<div class="album-detail">
-  {#if album}
-    <div class="back-link">
-      <a href="{base}/albums">&larr; All Albums</a>
-    </div>
-    <div class="album-hero">
-      <img class="cover" src={album.coverUrl} alt={album.title} />
-      <div class="info">
-        <h1>{album.title}</h1>
-        <a href="{base}/artists/{album.artistSlug}" class="artist-link">{album.artist}</a>
-        <div class="meta">
-          <span>{album.year}</span>
-          <span>&middot;</span>
-          <span>{album.genre}</span>
-          <span>&middot;</span>
-          <span>{album.songCount} songs</span>
-        </div>
-        <div class="listen"><ListenLinks title={album.title} artist={album.artist} /></div>
-      </div>
-    </div>
+<svelte:head>
+  <title>{album.title} by {album.artist} · SongReview</title>
+</svelte:head>
 
-    <section class="tracklist">
-      <h2>Tracklist</h2>
-      <div class="song-list">
-        {#each albumSongs as song (song.id)}
-          <SongCard {song} />
-        {/each}
-      </div>
-    </section>
-  {:else}
-    <div class="not-found">
-      <h1>Album not found</h1>
-      <a href="{base}/albums">Browse albums</a>
+{#snippet waiting()}
+  <p class="status" role="status">
+    Loading the full track list from MusicBrainz…
+    <a href={loadHref}>Load the full track list</a>
+  </p>
+{/snippet}
+
+{#snippet popular()}
+  {#if data.songs.length > 0}
+    <h3 class="popular">Popular songs</h3>
+    <div class="song-list">
+      {#each data.songs as song (song.mbid)}
+        <SongCard href={song.href} title={song.title} artist={song.artist} coverUrl={song.coverUrl} />
+      {/each}
     </div>
   {/if}
+{/snippet}
+
+{#snippet body(state: TrackState)}
+  {#if state.status === "ok"}
+    <p class="summary">
+      {formatCount(state.tracks.length, "song", "songs")}{#if totalLength(state)}, {totalLength(state)}{/if}
+    </p>
+    <TrackList tracks={state.tracks} albumArtist={album.artist} />
+  {:else if state.status === "pending"}
+    {@render waiting()}
+    {@render popular()}
+  {:else}
+    <p class="status" role="status">
+      {#if state.status === "none"}
+        MusicBrainz has no track list for this album yet.
+      {:else}
+        The full track list is not available right now: MusicBrainz is busy.
+        <a href={loadHref}>Try again</a>
+      {/if}
+    </p>
+    {#if data.songs.length > 0}
+      {@render popular()}
+    {:else}
+      <p class="empty">No songs of this album are saved yet.</p>
+    {/if}
+  {/if}
+{/snippet}
+
+<div class="album-detail">
+  <div class="back-link">
+    <a href="{base}/albums">&larr; All Albums</a>
+  </div>
+  <div class="album-hero">
+    <span class="cover"><Cover src={album.coverUrl} alt="Cover of {album.title}" /></span>
+    <div class="info">
+      <h1>{album.title}</h1>
+      {#if hasArtistPage(album.artistSlug)}
+        <a href="{base}{artistPath(album.artistSlug)}" class="artist-link">{album.artist}</a>
+      {:else}
+        <span class="artist-link">{album.artist}</span>
+      {/if}
+      {#if album.listenCount > 0}
+        <div class="meta">{formatCount(album.listenCount, "listen", "listens")}</div>
+      {/if}
+      <p class="reviews">No reviews yet</p>
+      <div class="listen"><ListenLinks title={album.title} artist={album.artist} /></div>
+    </div>
+  </div>
+
+  <section class="tracklist" aria-labelledby="tracklist-title">
+    <h2 id="tracklist-title">Tracklist</h2>
+    {#await data.tracks}
+      {@render waiting()}
+      {@render popular()}
+    {:then state}
+      {@render body(state)}
+    {/await}
+  </section>
 </div>
 
 <style>
@@ -79,8 +137,11 @@
     width: 200px;
     height: 200px;
     border-radius: 14px;
-    object-fit: cover;
     flex-shrink: 0;
+  }
+
+  .info {
+    min-width: 0;
   }
 
   .info h1 {
@@ -88,6 +149,7 @@
     font-size: 1.8rem;
     font-weight: 700;
     color: var(--text-primary);
+    overflow-wrap: anywhere;
   }
 
   .artist-link {
@@ -97,11 +159,15 @@
     margin-bottom: 12px;
   }
 
-  .meta {
-    display: flex;
-    gap: 8px;
+  .meta, .reviews {
+    margin: 0;
     font-size: 0.9rem;
     color: var(--text-secondary);
+  }
+
+  .reviews {
+    margin-top: 4px;
+    color: var(--text-tertiary);
   }
 
   .listen {
@@ -115,14 +181,46 @@
     margin: 0 0 16px;
   }
 
+  .summary {
+    margin: -8px 0 12px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .status, .empty {
+    margin: 0 0 16px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .status a {
+    margin-left: 4px;
+    color: var(--primary-text);
+  }
+
+  .popular {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
   .song-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
 
-  .not-found {
-    text-align: center;
-    padding: 60px 20px;
+  @media (max-width: 640px) {
+    .album-hero {
+      flex-direction: column;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .cover {
+      width: 160px;
+      height: 160px;
+    }
   }
 </style>

@@ -1,77 +1,87 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import { page } from "$app/stores";
+  import Cover from "$lib/components/Cover.svelte";
   import ListenLinks from "$lib/components/ListenLinks.svelte";
-  import { songs, getRelativeTime } from "$lib/stores/mockData";
 
-  const song = songs.find((s) => s.id === Number($page.params.id));
+  let { data } = $props();
+
+  const song = $derived(data.song);
+  const average = $derived(
+    data.reviews.length > 0 ? data.reviews.reduce((sum, r) => sum + r.rating, 0) / data.reviews.length : null
+  );
 </script>
 
-<div class="song-detail">
-  {#if song}
-    <div class="back-link">
-      <a href="{base}/">&larr; Back to Home</a>
-    </div>
-    <div class="detail-card">
-      <img class="cover" src={song.coverUrl} alt={song.title} />
-      <div class="info">
-        <div class="genre-badge">{song.genre}</div>
-        <h1>{song.title}</h1>
-        <a href="{base}/artists/{song.artistSlug}" class="artist-link">{song.artist}</a>
-        <a href="{base}/albums/{song.albumSlug}" class="album-link">{song.album}</a>
-        <div class="meta-row">
-          <span class="duration">{song.duration}</span>
-          <span class="sep">&middot;</span>
-          <span class="rating">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            {song.rating}
-          </span>
-          <span class="sep">&middot;</span>
-          <span>{song.reviewCount} reviews</span>
-          <span class="sep">&middot;</span>
-          <span>{getRelativeTime(song.createdAt)}</span>
-        </div>
-        <div class="actions">
-          <button class="btn primary">Write a Review</button>
-          <button class="btn secondary">Add to Favorites</button>
-        </div>
-        <div class="listen"><ListenLinks title={song.title} artist={song.artist} /></div>
-      </div>
-    </div>
+<svelte:head>
+  <title>{song.title} by {song.artist} · SongReview</title>
+</svelte:head>
 
-    <section class="reviews-section">
-      <h2>Reviews</h2>
-      <div class="review-list">
-        <div class="review">
-          <div class="review-header">
-            <div class="review-avatar">J</div>
-            <div>
-              <strong>John Doe</strong>
-              <span class="review-date">2 days ago</span>
-            </div>
-            <div class="review-rating">★★★★★</div>
-          </div>
-          <p>Amazing track! The production quality is outstanding and the lyrics really resonate.</p>
-        </div>
-        <div class="review">
-          <div class="review-header">
-            <div class="review-avatar">S</div>
-            <div>
-              <strong>Sarah Smith</strong>
-              <span class="review-date">5 days ago</span>
-            </div>
-            <div class="review-rating">★★★★☆</div>
-          </div>
-          <p>Great song, but I prefer the live version. Still a classic though!</p>
-        </div>
+<div class="song-detail">
+  <div class="back-link">
+    <a href="{base}/">&larr; Back to Home</a>
+  </div>
+  <div class="detail-card">
+    <span class="cover"><Cover src={song.coverUrl} alt="Cover of {song.album ?? song.title}" /></span>
+    <div class="info">
+      {#if song.genre}<div class="genre-badge">{song.genre}</div>{/if}
+      <h1>{song.title}</h1>
+      {#if song.artistHref}
+        <a href="{base}{song.artistHref}" class="artist-link">{song.artist}</a>
+      {:else}
+        <span class="artist-link plain">{song.artist}</span>
+      {/if}
+      {#if song.album}
+        {#if song.albumHref}
+          <a href="{base}{song.albumHref}" class="album-link">{song.album}</a>
+        {:else}
+          <span class="album-link plain">{song.album}</span>
+        {/if}
+      {/if}
+      <div class="meta-row">
+        {#if song.duration}
+          <span class="duration">{song.duration}</span>
+          <span class="sep" aria-hidden="true">&middot;</span>
+        {/if}
+        {#if average !== null}
+          <span class="rating">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span class="visually-hidden">Average rating</span>
+            {average.toFixed(1)}
+          </span>
+          <span class="sep" aria-hidden="true">&middot;</span>
+          <span>{data.reviews.length} {data.reviews.length === 1 ? "review" : "reviews"}</span>
+        {:else}
+          <span>No reviews yet</span>
+        {/if}
       </div>
-    </section>
-  {:else}
-    <div class="not-found">
-      <h1>Song not found</h1>
-      <a href="{base}/">Go back home</a>
+      <div class="actions">
+        <a class="btn primary" href="{base}/auth">Sign in to write a review</a>
+      </div>
+      <div class="listen"><ListenLinks title={song.title} artist={song.artist} /></div>
     </div>
-  {/if}
+  </div>
+
+  <section class="reviews-section" aria-labelledby="reviews-title">
+    <h2 id="reviews-title">Reviews</h2>
+    {#if data.reviews.length === 0}
+      <p class="no-reviews">No reviews yet.</p>
+    {:else}
+      <div class="review-list">
+        {#each data.reviews as review (review.id)}
+          <article class="review">
+            <div class="review-header">
+              <div class="review-avatar" aria-hidden="true">{review.author.charAt(0)}</div>
+              <div>
+                <strong>{review.author}</strong>
+                <span class="review-date">{review.when}</span>
+              </div>
+              <div class="review-rating" role="img" aria-label="{review.rating} out of 5 stars">{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</div>
+            </div>
+            <p>{review.text}</p>
+          </article>
+        {/each}
+      </div>
+    {/if}
+  </section>
 </div>
 
 <style>
@@ -106,12 +116,12 @@
     width: 220px;
     height: 220px;
     border-radius: 14px;
-    object-fit: cover;
     flex-shrink: 0;
   }
 
   .info {
     flex: 1;
+    min-width: 0;
   }
 
   .genre-badge {
@@ -137,6 +147,32 @@
     color: var(--primary-text);
     font-size: 1rem;
     margin: 2px 0;
+  }
+
+  .plain {
+    color: var(--text-secondary);
+  }
+
+  .info h1 {
+    overflow-wrap: anywhere;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .no-reviews {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
   }
 
   .meta-row {
@@ -172,6 +208,9 @@
   }
 
   .btn {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
     padding: 10px 24px;
     border-radius: 24px;
     font-size: 0.9rem;
@@ -187,18 +226,8 @@
   }
 
   .btn.primary:hover {
+    text-decoration: none;
     background: var(--primary-hover);
-  }
-
-  .btn.secondary {
-    background: transparent;
-    border: 1px solid var(--primary-text);
-    color: var(--primary-text);
-  }
-
-  .btn.secondary:hover {
-    background: var(--primary);
-    color: white;
   }
 
   .reviews-section {
@@ -267,15 +296,6 @@
     font-size: 0.9rem;
     color: var(--text-secondary);
     line-height: 1.5;
-  }
-
-  .not-found {
-    text-align: center;
-    padding: 60px 20px;
-  }
-
-  .not-found h1 {
-    color: var(--text-primary);
   }
 
   @media (max-width: 640px) {

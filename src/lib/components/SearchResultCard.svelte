@@ -1,17 +1,22 @@
 <script lang="ts">
   import Cover from "$lib/components/Cover.svelte";
   import ListenLinks from "$lib/components/ListenLinks.svelte";
+  import { base } from "$app/paths";
+  import { albumPath, songPath } from "$lib/browse";
   import type { SearchItem } from "$lib/server/musicbrainz";
 
-  // One search result (S12d): not a link itself, so its listening links are not nested.
+  // One search result (S12d): only its title links to its page, so its listening links are not nested.
   let { item }: { item: SearchItem } = $props();
+
+  // An album's address with only its id redirects to the readable one.
+  const href = $derived(base + (item.kind === "song" ? songPath(item.mbid) : albumPath("", item.mbid)));
 </script>
 
 {#if item.kind === "song"}
   <article class="song-card">
     <div class="cover"><Cover src={item.coverUrl} /></div>
     <div class="info">
-      <h3 class="title">{item.title}</h3>
+      <h3 class="title"><a {href}>{item.title}</a></h3>
       <p class="artist">{item.artist}</p>
       {#if item.album}<p class="album">{item.album}</p>{/if}
       <div class="listen"><ListenLinks title={item.title} artist={item.artist} compact /></div>
@@ -20,13 +25,17 @@
 {:else}
   <article class="album-card">
     <div class="cover"><Cover src={item.coverUrl} /></div>
-    <h3 class="title">{item.title}</h3>
+    <h3 class="title"><a {href}>{item.title}</a></h3>
     <p class="artist">{item.artist}</p>
     <div class="listen"><ListenLinks title={item.title} artist={item.artist} compact /></div>
   </article>
 {/if}
 
 <style>
+  .title a {
+    color: inherit;
+  }
+
   .song-card {
     display: flex;
     align-items: flex-start;

@@ -1,27 +1,33 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import type { Song } from "$lib/stores/mockData";
-  import { getRelativeTime } from "$lib/stores/mockData";
+  import Cover from "$lib/components/Cover.svelte";
 
-  let { song }: { song: Song } = $props();
+  // One song in a list. `detail` (a duration, a track number) shows only when known.
+  let {
+    href,
+    title,
+    artist,
+    album = null,
+    coverUrl,
+    detail = null,
+  }: {
+    href: string;
+    title: string;
+    artist: string;
+    album?: string | null;
+    coverUrl: string | null;
+    detail?: string | null;
+  } = $props();
 </script>
 
-<a href="{base}/songs/{song.id}" class="song-card">
-  <img class="cover" src={song.coverUrl} alt={song.title} loading="lazy" />
-  <div class="info">
-    <h3 class="title">{song.title}</h3>
-    <p class="artist">{song.artist}</p>
-    <p class="album">{song.album}</p>
-  </div>
-  <div class="meta">
-    <span class="rating">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-      </svg>
-      {song.rating}
-    </span>
-    <span class="time">{getRelativeTime(song.createdAt)}</span>
-  </div>
+<a href="{base}{href}" class="song-card">
+  <span class="cover"><Cover src={coverUrl} /></span>
+  <span class="info">
+    <span class="title">{title}</span>
+    <span class="artist">{artist}</span>
+    {#if album}<span class="album">{album}</span>{/if}
+  </span>
+  {#if detail}<span class="meta">{detail}</span>{/if}
 </a>
 
 <style>
@@ -49,57 +55,45 @@
     width: 56px;
     height: 56px;
     border-radius: 8px;
-    object-fit: cover;
     flex-shrink: 0;
   }
 
   .info {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-width: 0;
   }
 
-  .title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--text-primary);
+  .title, .artist, .album {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
+  .title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
   .artist {
-    margin: 2px 0 0;
+    margin-top: 2px;
     font-size: 0.85rem;
     color: var(--text-secondary);
   }
 
   .album {
-    margin: 1px 0 0;
+    margin-top: 1px;
     font-size: 0.8rem;
     color: var(--text-tertiary);
   }
 
   .meta {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
     flex-shrink: 0;
-  }
-
-  .rating {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--star);
-  }
-
-  .time {
-    font-size: 0.78rem;
+    font-size: 0.83rem;
     color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
   }
 
   @media (max-width: 480px) {
@@ -113,9 +107,6 @@
     }
     .title {
       font-size: 0.9rem;
-    }
-    .meta {
-      gap: 2px;
     }
   }
 

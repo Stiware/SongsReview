@@ -1,50 +1,72 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import { page } from "$app/stores";
+  import AlbumCard from "$lib/components/AlbumCard.svelte";
+  import Cover from "$lib/components/Cover.svelte";
   import SongCard from "$lib/components/SongCard.svelte";
-  import { artists, songs } from "$lib/stores/mockData";
+  import { formatCount } from "$lib/browse";
 
-  const artist = artists.find((a) => a.slug === $page.params.slug);
-  const artistSongs = songs.filter((s) => s.artistSlug === $page.params.slug);
+  let { data } = $props();
+
+  const artist = $derived(data.artist);
 </script>
 
+<svelte:head>
+  <title>{artist.name} · SongReview</title>
+</svelte:head>
+
 <div class="artist-detail">
-  {#if artist}
-    <div class="back-link">
-      <a href="{base}/artists">&larr; All Artists</a>
-    </div>
-    <div class="artist-hero">
-      <img class="image" src={artist.imageUrl} alt={artist.name} />
-      <div class="info">
-        <h1>{artist.name}</h1>
-        <span class="genre">{artist.genre}</span>
-        <div class="stats">
-          <span>{artist.songCount} songs</span>
-          <span>&middot;</span>
-          <span>{artist.albumCount} albums</span>
-        </div>
-        <p class="bio">{artist.bio}</p>
-        {#if artist.imageCredit}
-          <p class="credit">
-            <a href={artist.imageCredit} target="_blank" rel="noopener noreferrer">Photo: Wikimedia Commons<span class="visually-hidden"> (opens in a new tab)</span></a>
-          </p>
+  <div class="back-link">
+    <a href="{base}/artists">&larr; All Artists</a>
+  </div>
+  <div class="artist-hero">
+    <span class="image"><Cover src={artist.photo?.imageUrl ?? artist.coverUrl} alt={artist.photo ? artist.name : ""} /></span>
+    <div class="info">
+      <h1>{artist.name}</h1>
+      <div class="stats">
+        <span>{formatCount(artist.albumCount, "saved album", "saved albums")}</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>{formatCount(artist.songCount, "saved song", "saved songs")}</span>
+        {#if artist.listenCount > 0}
+          <span aria-hidden="true">&middot;</span>
+          <span>{formatCount(artist.listenCount, "listen", "listens")}</span>
         {/if}
       </div>
+      {#if artist.photo}
+        <p class="credit">
+          <a href={artist.photo.credit} target="_blank" rel="noopener noreferrer">Photo: Wikimedia Commons<span class="visually-hidden"> (opens in a new tab)</span></a>
+        </p>
+      {:else if artist.coverUrl}
+        <p class="credit">Picture: cover of their most listened album</p>
+      {/if}
     </div>
+  </div>
 
-    <section class="songs-section">
-      <h2>Top Songs</h2>
-      <div class="song-list">
-        {#each artistSongs as song (song.id)}
-          <SongCard {song} />
+  {#if data.albums.length > 0}
+    <section class="albums-section" aria-labelledby="albums-title">
+      <h2 id="albums-title">Albums</h2>
+      <div class="album-grid">
+        {#each data.albums as album (album.mbid)}
+          <AlbumCard
+            href={album.href}
+            title={album.title}
+            artist={album.artist}
+            coverUrl={album.coverUrl}
+            detail={album.listenCount > 0 ? formatCount(album.listenCount, "listen", "listens") : null}
+          />
         {/each}
       </div>
     </section>
-  {:else}
-    <div class="not-found">
-      <h1>Artist not found</h1>
-      <a href="{base}/artists">Browse artists</a>
-    </div>
+  {/if}
+
+  {#if data.others.length > 0}
+    <section class="songs-section" aria-labelledby="songs-title">
+      <h2 id="songs-title">{data.albums.length > 0 ? "Other songs" : "Songs"}</h2>
+      <div class="song-list">
+        {#each data.others as song (song.mbid)}
+          <SongCard href={song.href} title={song.title} artist={song.artist} album={song.album} coverUrl={song.coverUrl} />
+        {/each}
+      </div>
+    </section>
   {/if}
 </div>
 
@@ -69,6 +91,7 @@
 
   .artist-hero {
     display: flex;
+    align-items: center;
     gap: 28px;
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -81,8 +104,11 @@
     width: 160px;
     height: 160px;
     border-radius: 50%;
-    object-fit: cover;
     flex-shrink: 0;
+  }
+
+  .info {
+    min-width: 0;
   }
 
   .info h1 {
@@ -90,36 +116,22 @@
     font-size: 1.8rem;
     font-weight: 700;
     color: var(--text-primary);
-  }
-
-  .genre {
-    display: inline-block;
-    padding: 4px 14px;
-    background: var(--accent-bg);
-    color: var(--primary-light);
-    border-radius: 20px;
-    font-size: 0.83rem;
-    font-weight: 500;
+    overflow-wrap: anywhere;
   }
 
   .stats {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
     margin: 10px 0;
     font-size: 0.9rem;
     color: var(--text-secondary);
   }
 
-  .bio {
-    margin: 8px 0 0;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    line-height: 1.6;
-  }
-
   .credit {
     margin: 10px 0 0;
     font-size: 0.78rem;
+    color: var(--text-tertiary);
   }
 
   .credit a {
@@ -142,11 +154,21 @@
     border: 0;
   }
 
-  .songs-section h2 {
+  h2 {
     font-size: 1.2rem;
     font-weight: 600;
     color: var(--text-primary);
     margin: 0 0 16px;
+  }
+
+  .albums-section {
+    margin-bottom: 32px;
+  }
+
+  .album-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(180px, 40vw), 1fr));
+    gap: 20px;
   }
 
   .song-list {
@@ -155,8 +177,21 @@
     gap: 8px;
   }
 
-  .not-found {
-    text-align: center;
-    padding: 60px 20px;
+  @media (max-width: 640px) {
+    .artist-hero {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .image {
+      width: 120px;
+      height: 120px;
+    }
+
+    .album-grid {
+      gap: 12px;
+    }
   }
 </style>

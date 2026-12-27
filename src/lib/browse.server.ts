@@ -1,0 +1,387 @@
+// Reads and writes for browsing the saved catalog (S17). Server side only.
+// Reads use the publishable key (row level security hides expired rows); track lists are
+// saved with the service_role writer. MusicBrainz is reached only through the shared
+// process-wide queue of `$lib/server/catalog` (S12b).
+
+import { error } from '@sveltejs/kit';
+import { backendClients, musicbrainzGet } from '$lib/server/catalog';
+import {
+	PAGE_SIZE,
+	albumPath,
+	artistPath,
+	artistPhoto,
+	createTrackLoader,
+	hasArtistPage,
+	pageInfo,
+	parseAlbumAddress,
+	songPath,
+	type ArtistPhoto,
+	type PageInfo,
+	type Track,
+	type TrackOutcome
+} from '$lib/browse';
+
+export const CATALOG_UNAVAILABLE = 'The music catalog is unavailable right now. Please try again in a few seconds.';
+const READ_TIMEOUT_MS = 5000;
+const COLUMNS = 'mbid,title,artist,artist_slug,slug,album,album_slug,cover_url,listen_count';
+
+export interface AlbumSummary {
+	mbid: string;
+	slug: string;
+	title: string;
+	artist: string;
+	artistSlug: string;
+	coverUrl: string | null;
+	listenCount: number;
+	href: string;
+}
+
+export interface SongSummary {
+	mbid: string;
+	title: string;
+	artist: string;
+	artistSlug: string;
+	album: string | null;
+	albumSlug: string | null;
+	coverUrl: string | null;
+	href: string;
+}
+
+export interface ArtistSummary {
+	slug: string;
+	name: string;
+	albumCount: number;
+	songCount: number;
+	listenCount: number;
+	coverUrl: string | null;
+	photo: ArtistPhoto | null;
+	href: string;
+}
+
+interface ItemRow {
+	mbid: string;
+	title: string;
+	artist: string;
+	artist_slug: string;
+	slug: string;
+	album: string | null;
+	album_slug: string | null;
+	cover_url: string | null;
+	listen_count: number | string;
+}
+
+interface ArtistRow {
+	slug: string;
+	name: string;
+	album_count: number;
+	song_count: number;
+	listen_count: number | string;
+	// `returns table` columns are typed non-null even when they can be null.
+	cover_url: string | null;
+	total: number;
+}
+
+interface TrackRow {
+	album_mbid: string;
+	disc: number;
+	position: number;
+	mbid: string;
+	title: string;
+	artist: string;
+	length_ms: number | null;
+}
+
+function clients() {
+	const db = backendClients();
+	if (!db) error(503, CATALOG_UNAVAILABLE);
+	return db;
+}
+
+type Answer = { data: unknown; error: unknown; count?: number | null };
+
+/** Runs one read with a time limit; any failure answers 503. */
+async function read<T>(query: { abortSignal(signal: AbortSignal): PromiseLike<Answer> }): Promise<{ rows: T[]; count: number }> {
+	let answer: Answer;
+	try {
+		answer = await query.abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
+	} catch {
+		error(503, CATALOG_UNAVAILABLE);
+	}
+	if (answer.error) {
+		// A page past the last one ("range not satisfiable") is an empty page, not a failure.
+		if ((answer.error as { code?: string }).code === 'PGRST103') return { rows: [], count: 0 };
+		error(503, CATALOG_UNAVAILABLE);
+	}
+	const rows = Array.isArray(answer.data) ? (answer.data as T[]) : [];
+	return { rows, count: answer.count ?? rows.length };
+}
+
+function toAlbum(row: ItemRow): AlbumSummary {
+	return {
+		mbid: row.mbid,
+		slug: row.slug,
+		title: row.title,
+		artist: row.artist,
+		artistSlug: row.artist_slug,
+		coverUrl: row.cover_url ?? null,
+		listenCount: Number(row.listen_count) || 0,
+		href: albumPath(row.slug, row.mbid)
+	};
+}
+
+function toSong(row: ItemRow): SongSummary {
+	return {
+		mbid: row.mbid,
+		title: row.title,
+		artist: row.artist,
+		artistSlug: row.artist_slug,
+		album: row.album ?? null,
+		albumSlug: row.album_slug ?? null,
+		coverUrl: row.cover_url ?? null,
+		href: songPath(row.mbid)
+	};
+}
+
+function toArtist(row: ArtistRow): ArtistSummary {
+	return {
+		slug: row.slug,
+		name: row.name,
+		albumCount: Number(row.album_count) || 0,
+		songCount: Number(row.song_count) || 0,
+		listenCount: Number(row.listen_count) || 0,
+		coverUrl: row.cover_url ?? null,
+		photo: artistPhoto(row.slug),
+		href: artistPath(row.slug)
+	};
+}
+
+function toTrack(row: TrackRow): Track {
+	return {
+		disc: row.disc,
+		position: row.position,
+		mbid: row.mbid,
+		title: row.title,
+		artist: row.artist,
+		lengthMs: row.length_ms ?? null
+	};
+}
+
+const items = () => clients().reader.from('catalog_items');
+
+/** One page of saved albums, most listened first; `null` past the last page. */
+export async function listAlbums(page: number): Promise<{ albums: AlbumSummary[]; paging: PageInfo } | null> {
+	const first = (page - 1) * PAGE_SIZE;
+	const { rows, count } = await read<ItemRow>(
+		items()
+			.select(COLUMNS, { count: 'exact' })
+			.eq('kind', 'album')
+			.order('listen_count', { ascending: false })
+			.order('mbid')
+			.range(first, first + PAGE_SIZE - 1)
+	);
+	if (rows.length === 0 && page > 1) return null;
+	return { albums: rows.map(toAlbum), paging: pageInfo(count, page, '/albums') };
+}
+
+/** One page of the catalog's artists, most listened first; `null` past the last page. */
+export async function listArtists(page: number): Promise<{ artists: ArtistSummary[]; paging: PageInfo } | null> {
+	const { rows } = await read<ArtistRow>(
+		clients().reader.rpc('catalog_artists', { max_results: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE })
+	);
+	if (rows.length === 0 && page > 1) return null;
+	return { artists: rows.map(toArtist), paging: pageInfo(Number(rows[0]?.total) || 0, page, '/artists') };
+}
+
+async function findArtist(slug: string): Promise<ArtistSummary | null> {
+	const { rows } = await read<ArtistRow>(clients().reader.rpc('catalog_artists', { only_slug: slug, max_results: 1 }));
+	return rows[0] ? toArtist(rows[0]) : null;
+}
+
+/** An artist with their saved albums and saved songs, or `null`. */
+export async function getArtist(slug: string) {
+	if (!hasArtistPage(slug)) return null;
+	const [artist, albums, songs] = await Promise.all([
+		findArtist(slug),
+		read<ItemRow>(
+			items().select(COLUMNS).eq('kind', 'album').eq('artist_slug', slug)
+				.order('listen_count', { ascending: false }).order('mbid').limit(200)
+		),
+		read<ItemRow>(
+			items().select(COLUMNS).eq('kind', 'song').eq('artist_slug', slug)
+				.order('listen_count', { ascending: false }).order('mbid').limit(500)
+		)
+	]);
+	if (!artist) return null;
+	return { artist, albums: albums.rows.map(toAlbum), songs: songs.rows.map(toSong) };
+}
+
+const albumById = (mbid: string) =>
+	read<ItemRow>(items().select(COLUMNS).eq('kind', 'album').eq('mbid', mbid).limit(1));
+
+const albumBySlug = (slug: string) =>
+	read<ItemRow>(
+		items().select(COLUMNS).eq('kind', 'album').eq('slug', slug)
+			.order('listen_count', { ascending: false }).order('mbid').limit(1)
+	);
+
+/**
+ * The album an address names: `<slug>-<mbid start>`, a full mbid, or a slug alone (the
+ * most listened album with that slug). `redirect` is set when the address is not the
+ * album's own form, e.g. a link whose slug was computed in the browser.
+ */
+async function resolveAlbum(param: string): Promise<{ album: AlbumSummary; redirect: string | null } | null> {
+	const address = parseAlbumAddress(param);
+	if (!address) return null;
+	let row: ItemRow | undefined;
+	if (address.mbid) {
+		row = (await albumById(address.mbid)).rows[0];
+	} else if (address.prefix) {
+		const p = address.prefix;
+		const { rows } = await read<ItemRow>(
+			items().select(COLUMNS).eq('kind', 'album')
+				.gte('mbid', `${p}-0000-0000-0000-000000000000`).lte('mbid', `${p}-ffff-ffff-ffff-ffffffffffff`)
+				.order('listen_count', { ascending: false }).limit(20)
+		);
+		row = rows.find((r) => r.slug === address.slug) ?? rows[0];
+		// A title that itself ends in eight hexadecimal characters.
+		if (!row) row = (await albumBySlug(param.normalize('NFC'))).rows[0];
+	} else {
+		row = (await albumBySlug(address.slug)).rows[0];
+		if (row) return { album: toAlbum(row), redirect: null };
+	}
+	if (!row) return null;
+	const album = toAlbum(row);
+	const own = decodeURIComponent(album.href.slice('/albums/'.length));
+	return { album, redirect: own === param.normalize('NFC') ? null : album.href };
+}
+
+/** An album with its saved songs and saved track list, or `null`. */
+export async function getAlbum(param: string) {
+	const found = await resolveAlbum(param);
+	if (!found) return null;
+	const { album } = found;
+	if (found.redirect) return { album, redirect: found.redirect, songs: [], tracks: [] };
+	const [songs, tracks] = await Promise.all([
+		read<ItemRow>(
+			items().select(COLUMNS).eq('kind', 'song').eq('artist_slug', album.artistSlug).eq('album_slug', album.slug)
+				.order('listen_count', { ascending: false }).order('mbid').limit(50)
+		),
+		read<TrackRow>(
+			clients().reader.from('album_tracks').select('*').eq('album_mbid', album.mbid)
+				.order('disc').order('position').limit(1000)
+		)
+	]);
+	return { album, redirect: null, songs: songs.rows.map(toSong), tracks: tracks.rows.map(toTrack) };
+}
+
+const loader = createTrackLoader({
+	get: musicbrainzGet,
+	async save(album, tracks) {
+		const db = backendClients();
+		if (!db) return;
+		const rows = tracks.map((t) => ({
+			disc: t.disc,
+			position: t.position,
+			mbid: t.mbid,
+			title: t.title,
+			artist: t.artist,
+			length_ms: t.lengthMs ?? 0
+		}));
+		const { error: e } = await db.writer
+			.rpc('save_album_tracks', { album, tracks: rows })
+			.abortSignal(AbortSignal.timeout(10_000));
+		if (e) throw new Error(e.message);
+	}
+});
+
+/** Asks MusicBrainz for an album's track list and saves it (S17h). Never rejects. */
+export function fetchTracks(albumMbid: string): Promise<TrackOutcome> {
+	return loader.load(albumMbid);
+}
+
+/** The track list outcome this process already has for an album, if any. */
+export function knownTracks(albumMbid: string): TrackOutcome | null {
+	return loader.known(albumMbid);
+}
+
+export interface SongPage {
+	mbid: string;
+	title: string;
+	artist: string;
+	artistHref: string | null;
+	album: string | null;
+	albumHref: string | null;
+	coverUrl: string | null;
+	lengthMs: number | null;
+}
+
+/** A saved song: from the catalog, or else from a saved track list. `null` if unknown. */
+export async function getSong(mbid: string): Promise<SongPage | null> {
+	const [songs, tracks] = await Promise.all([
+		read<ItemRow>(items().select(COLUMNS).eq('kind', 'song').eq('mbid', mbid).limit(1)),
+		read<TrackRow>(clients().reader.from('album_tracks').select('*').eq('mbid', mbid).limit(5))
+	]);
+	const song = songs.rows[0];
+	const track = tracks.rows[0];
+	if (!song && !track) return null;
+
+	let album: AlbumSummary | null = null;
+	if (song?.album_slug && hasArtistPage(song.artist_slug)) {
+		const { rows } = await read<ItemRow>(
+			items().select(COLUMNS).eq('kind', 'album').eq('artist_slug', song.artist_slug).eq('slug', song.album_slug)
+				.order('listen_count', { ascending: false }).order('mbid').limit(1)
+		);
+		album = rows[0] ? toAlbum(rows[0]) : null;
+	}
+	if (!album && track) {
+		const row = (await albumById(track.album_mbid)).rows[0];
+		album = row ? toAlbum(row) : null;
+	}
+
+	if (song) {
+		return {
+			mbid,
+			title: song.title,
+			artist: song.artist,
+			artistHref: hasArtistPage(song.artist_slug) ? artistPath(song.artist_slug) : null,
+			album: song.album ?? album?.title ?? null,
+			albumHref: album?.href ?? null,
+			coverUrl: song.cover_url ?? album?.coverUrl ?? null,
+			lengthMs: track?.length_ms ?? null
+		};
+	}
+	// A track of a saved album: its artist page is the album's when the credit starts with it.
+	const sameArtist = !!album && track.artist.toLowerCase().startsWith(album.artist.toLowerCase());
+	return {
+		mbid,
+		title: track.title,
+		artist: track.artist,
+		artistHref: album && sameArtist && hasArtistPage(album.artistSlug) ? artistPath(album.artistSlug) : null,
+		album: album?.title ?? null,
+		albumHref: album?.href ?? null,
+		coverUrl: album?.coverUrl ?? null,
+		lengthMs: track.length_ms ?? null
+	};
+}
+
+/**
+ * Links of a sample song (S17f): its album page by the release group of its cover and its
+ * artist page, when saved. If the database fails, the slug addresses are used as before.
+ */
+export async function sampleLinks(artistSlug: string, albumSlug: string, albumMbid: string | null) {
+	const fallback = { artistHref: artistPath(artistSlug), albumHref: `/albums/${encodeURIComponent(albumSlug)}` };
+	if (!backendClients()) return fallback;
+	try {
+		const [artist, album] = await Promise.all([
+			findArtist(artistSlug),
+			albumMbid ? albumById(albumMbid) : albumBySlug(albumSlug)
+		]);
+		const albumRow = album.rows[0] ?? (albumMbid ? (await albumBySlug(albumSlug)).rows[0] : undefined);
+		return {
+			artistHref: artist ? artist.href : null,
+			albumHref: albumRow ? toAlbum(albumRow).href : null
+		};
+	} catch {
+		return fallback;
+	}
+}

@@ -1,24 +1,29 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import type { Album } from "$lib/stores/mockData";
+  import Cover from "$lib/components/Cover.svelte";
 
-  let { album }: { album: Album } = $props();
+  // One album in a grid. `detail` (listens, songs) shows only when known.
+  let {
+    href,
+    title,
+    artist,
+    coverUrl,
+    detail = null,
+  }: { href: string; title: string; artist: string; coverUrl: string | null; detail?: string | null } = $props();
 </script>
 
-<a href="{base}/albums/{album.slug}" class="album-card">
-  <img class="cover" src={album.coverUrl} alt={album.title} loading="lazy" />
-  <h3 class="title">{album.title}</h3>
-  <p class="artist">{album.artist}</p>
-  <div class="meta">
-    <span>{album.year}</span>
-    <span>{album.songCount} songs</span>
-  </div>
+<a href="{base}{href}" class="album-card">
+  <span class="cover"><Cover src={coverUrl} /></span>
+  <span class="title">{title}</span>
+  <span class="artist">{artist}</span>
+  {#if detail}<span class="meta">{detail}</span>{/if}
 </a>
 
 <style>
   .album-card {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     padding: 16px;
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -39,29 +44,28 @@
     width: 100%;
     aspect-ratio: 1;
     border-radius: 10px;
-    object-fit: cover;
     margin-bottom: 12px;
   }
 
-  .title {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-primary);
+  .title, .artist {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
+  .title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
   .artist {
-    margin: 4px 0 0;
+    margin-top: 4px;
     font-size: 0.83rem;
     color: var(--text-secondary);
   }
 
   .meta {
-    display: flex;
-    justify-content: space-between;
     margin-top: 8px;
     font-size: 0.78rem;
     color: var(--text-tertiary);
@@ -76,13 +80,6 @@
     }
     .cover {
       border-radius: 8px;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .meta {
-      gap: 6px;
-      flex-wrap: wrap;
     }
   }
 </style>
