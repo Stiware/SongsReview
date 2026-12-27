@@ -250,10 +250,35 @@ async function resolveAlbum(param: string): Promise<{ album: AlbumSummary; redir
 		row = (await albumBySlug(address.slug)).rows[0];
 		if (row) return { album: toAlbum(row), redirect: null };
 	}
+	// A reviewed album keeps its page after its catalog row expires (S20d).
+	if (!row) row = await reviewedAlbum(address);
 	if (!row) return null;
 	const album = toAlbum(row);
 	const own = decodeURIComponent(album.href.slice('/albums/'.length));
 	return { album, redirect: own === param.normalize('NFC') ? null : album.href };
+}
+
+const WORK_COLUMNS = 'mbid,title,artist,artist_slug,slug,cover_url';
+type WorkRow = Pick<ItemRow, 'mbid' | 'title' | 'artist' | 'artist_slug' | 'slug' | 'cover_url'>;
+const fromWork = (row: WorkRow): ItemRow => ({ ...row, album: null, album_slug: null, listen_count: 0 });
+
+/** A reviewed album (a `works` row) by the same address forms. */
+async function reviewedAlbum(address: NonNullable<ReturnType<typeof parseAlbumAddress>>): Promise<ItemRow | undefined> {
+	const works = () => clients().reader.from('works').select(WORK_COLUMNS).eq('kind', 'album');
+	const p = address.prefix;
+	const query = address.mbid
+		? works().eq('mbid', address.mbid)
+		: p
+			? works().gte('mbid', `${p}-0000-0000-0000-000000000000`).lte('mbid', `${p}-ffff-ffff-ffff-ffffffffffff`)
+			: works().eq('slug', address.slug);
+	const { rows } = await read<WorkRow>(query.order('mbid').limit(20));
+	const row = p ? (rows.find((r) => r.slug === address.slug) ?? rows[0]) : rows[0];
+	return row ? fromWork(row) : undefined;
+}
+
+/** The album an address names, without its songs or tracks; `null` if unknown. */
+export async function findAlbum(param: string): Promise<AlbumSummary | null> {
+	return (await resolveAlbum(param))?.album ?? null;
 }
 
 /** An album with its saved songs and saved track list, or `null`. */
@@ -324,7 +349,7 @@ export async function getSong(mbid: string): Promise<SongPage | null> {
 	]);
 	const song = songs.rows[0];
 	const found = tracks.rows.map((row) => ({ ...row, albumMbid: row.album_mbid }));
-	if (!song && found.length === 0) return null;
+	if (!song && found.length === 0) return reviewedSong(mbid);
 
 	let album: AlbumSummary | null = null;
 	if (song?.album_slug && hasArtistPage(song.artist_slug)) {
@@ -372,24 +397,21 @@ export async function getSong(mbid: string): Promise<SongPage | null> {
 	};
 }
 
-/**
- * Links of a sample song (S17f): its album page by the release group of its cover and its
- * artist page, when saved. If the database fails, the slug addresses are used as before.
- */
-export async function sampleLinks(artistSlug: string, albumSlug: string, albumMbid: string | null) {
-	const fallback = { artistHref: artistPath(artistSlug), albumHref: `/albums/${encodeURIComponent(albumSlug)}` };
-	if (!backendClients()) return fallback;
-	try {
-		const [artist, album] = await Promise.all([
-			findArtist(artistSlug),
-			albumMbid ? albumById(albumMbid) : albumBySlug(albumSlug)
-		]);
-		const albumRow = album.rows[0] ?? (albumMbid ? (await albumBySlug(albumSlug)).rows[0] : undefined);
-		return {
-			artistHref: artist ? artist.href : null,
-			albumHref: albumRow ? toAlbum(albumRow).href : null
-		};
-	} catch {
-		return fallback;
-	}
+/** A reviewed song (a `works` row) whose catalog row expired (S20d); `null` if unknown. */
+async function reviewedSong(mbid: string): Promise<SongPage | null> {
+	const { rows } = await read<WorkRow>(
+		clients().reader.from('works').select(WORK_COLUMNS).eq('kind', 'song').eq('mbid', mbid).limit(1)
+	);
+	const work = rows[0];
+	if (!work) return null;
+	return {
+		mbid,
+		title: work.title,
+		artist: work.artist,
+		artistHref: null,
+		album: null,
+		albumHref: null,
+		coverUrl: work.cover_url ?? null,
+		lengthMs: null
+	};
 }

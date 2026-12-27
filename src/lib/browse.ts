@@ -74,11 +74,10 @@ export function parseAlbumAddress(param: string): AlbumAddress | null {
 	return { slug: value, prefix: null, mbid: null };
 }
 
-export type SongId = { sample: number } | { mbid: string };
+export type SongId = { mbid: string };
 
-/** A positive whole number is a sample song, an mbid a saved song; otherwise `null`. */
+/** An mbid is a saved song; anything else is `null`. */
 export function parseSongId(param: string): SongId | null {
-	if (/^[1-9]\d{0,8}$/.test(param)) return { sample: Number(param) };
 	if (isMbid(param)) return { mbid: param.toLowerCase() };
 	return null;
 }
@@ -136,12 +135,6 @@ const PHOTOS: Record<string, string> = {
 export function artistPhoto(slug: string): ArtistPhoto | null {
 	const file = Object.hasOwn(PHOTOS, slug) ? PHOTOS[slug] : null;
 	return file ? { imageUrl: `${COMMONS}Special:FilePath/${file}?width=500`, credit: `${COMMONS}File:${file}` } : null;
-}
-
-/** The release group of a Cover Art Archive URL. */
-export function releaseGroupFromCover(url: string | null | undefined): string | null {
-	const m = /^https:\/\/coverartarchive\.org\/release-group\/([0-9a-f-]{36})\//i.exec(url ?? '');
-	return m && isMbid(m[1]) ? m[1].toLowerCase() : null;
 }
 
 /** "4:54" or "1:02:05"; `null` when unknown. */

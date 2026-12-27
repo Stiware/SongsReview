@@ -159,6 +159,20 @@ export type Database = {
             foreignKeyName: "reviews_work_id_fkey"
             columns: ["work_id"]
             isOneToOne: false
+            referencedRelation: "review_feed"
+            referencedColumns: ["work_id"]
+          },
+          {
+            foreignKeyName: "reviews_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "work_ratings"
+            referencedColumns: ["work_id"]
+          },
+          {
+            foreignKeyName: "reviews_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
             referencedRelation: "works"
             referencedColumns: ["id"]
           },
@@ -211,7 +225,44 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      review_feed: {
+        Row: {
+          album: string | null
+          artist: string | null
+          author: string | null
+          body: string | null
+          cover_url: string | null
+          created_at: string | null
+          id: number | null
+          kind: string | null
+          mbid: string | null
+          rating: number | null
+          slug: string | null
+          title: string | null
+          updated_at: string | null
+          user_id: string | null
+          work_id: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      work_ratings: {
+        Row: {
+          average_rating: number | null
+          kind: string | null
+          mbid: string | null
+          review_count: number | null
+          work_id: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       catalog_artists: {
@@ -233,6 +284,10 @@ export type Database = {
         Returns: undefined
       }
       save_catalog_items: { Args: { items: Json }; Returns: undefined }
+      save_work: {
+        Args: { work_kind: string; work_mbid: string }
+        Returns: number
+      }
       search_catalog: {
         Args: { max_results?: number; q: string; search_kind: string }
         Returns: {

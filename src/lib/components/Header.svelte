@@ -100,7 +100,6 @@
         {/if}
       </button>
       {#if user}
-        <a class="btn primary" href="{base}/upload">Upload</a>
         <span class="user">
           <span class="avatar" aria-hidden="true">{initialOf(user.name)}</span>
           <span class="name">{user.name}</span>
@@ -254,15 +253,10 @@
     text-decoration: none;
   }
 
-  .btn:hover,
-  .btn.primary {
+  .btn:hover {
     background: var(--primary);
     border-color: var(--primary);
     color: #fff;
-  }
-
-  .btn.primary:hover {
-    background: var(--primary-hover);
   }
 
   button.btn {

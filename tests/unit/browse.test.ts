@@ -18,7 +18,6 @@ import {
 	parsePage,
 	parseSongId,
 	pickRelease,
-	releaseGroupFromCover,
 	slugify,
 	songPath,
 	tracksFromRelease,
@@ -56,9 +55,10 @@ test('album addresses are read back: slug with mbid start, full mbid, or slug al
 	assert.equal(parseAlbumAddress(''), null);
 });
 
-test('song ids: a number is a sample song, an mbid a saved song, anything else is unknown', () => {
-	assert.deepEqual(parseSongId('2'), { sample: 2 });
+test('song ids: an mbid is a saved song; numbers (the removed sample songs) and anything else are unknown', () => {
+	assert.equal(parseSongId('2'), null);
 	assert.deepEqual(parseSongId(THRILLER), { mbid: THRILLER });
+	assert.deepEqual(parseSongId(THRILLER.toUpperCase()), { mbid: THRILLER });
 	assert.equal(parseSongId('0'), null);
 	assert.equal(parseSongId('2.5'), null);
 	assert.equal(parseSongId('thriller'), null);
@@ -90,11 +90,6 @@ test('artist photos: the eight credited Wikimedia photos, keyed by artist slug',
 		assert.ok(artistPhoto(slug), slug);
 	}
 	assert.equal(artistPhoto('prince'), null);
-});
-
-test('sample covers give their release group', () => {
-	assert.equal(releaseGroupFromCover(`https://coverartarchive.org/release-group/${THRILLER}/front-500`), THRILLER);
-	assert.equal(releaseGroupFromCover('https://example.com/x.jpg'), null);
 });
 
 test('durations only when known', () => {

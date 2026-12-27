@@ -41,9 +41,13 @@ const profiles = createProfileKeeper({
  * The request's user, or `null`. Visitors without a session cookie cost nothing; a failing or
  * slow auth server means signed out. A session the backend extends or ends during the read is
  * written back to the `sessionStore: 'cookie'` cookie. The first load of a session creates the
- * user's profile (S18c).
+ * user's profile (S18c). The access token is for this request's own writes (S20c); it stays on
+ * the server, never in page data.
  */
-export async function sessionUser(request: Request, cookies: Cookies): Promise<SessionUser | null> {
+export async function sessionOf(
+	request: Request,
+	cookies: Cookies
+): Promise<{ user: SessionUser; accessToken: string } | null> {
 	const cfg = config();
 	if (!cfg) return null;
 	const baseUrl = `${cfg.url}/auth`;
@@ -65,7 +69,7 @@ export async function sessionUser(request: Request, cookies: Cookies): Promise<S
 	);
 	if (!result) return null;
 	await profiles.ensure(result.user, result.accessToken);
-	return result.user;
+	return result;
 }
 
 /** When the user last wrote a review (S18d), or `null` (none, or the read failed). */

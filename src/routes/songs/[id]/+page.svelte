@@ -1,16 +1,14 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import { page } from "$app/state";
-  import { signInHref } from "$lib/auth";
   import Cover from "$lib/components/Cover.svelte";
   import ListenLinks from "$lib/components/ListenLinks.svelte";
+  import ReviewSection from "$lib/components/reviews/ReviewSection.svelte";
 
-  let { data } = $props();
+  let { data, form } = $props();
 
   const song = $derived(data.song);
-  const average = $derived(
-    data.reviews.length > 0 ? data.reviews.reduce((sum, r) => sum + r.rating, 0) / data.reviews.length : null
-  );
+  const average = $derived(data.reviews.average);
+  const count = $derived(data.reviews.count);
 </script>
 
 <svelte:head>
@@ -50,45 +48,28 @@
             {average.toFixed(1)}
           </span>
           <span class="sep" aria-hidden="true">&middot;</span>
-          <span>{data.reviews.length} {data.reviews.length === 1 ? "review" : "reviews"}</span>
-        {:else}
+          <span>{count} {count === 1 ? "review" : "reviews"}</span>
+        {:else if !data.reviews.unavailable}
           <span>No reviews yet</span>
         {/if}
       </div>
-      <div class="actions">
-        {#if !page.data.user}
-          <a class="btn primary" href={base + signInHref(page.url.pathname)}>Sign in to write a review</a>
-        {/if}
-      </div>
-      <div class="listen"><ListenLinks title={song.title} artist={song.artist} /></div>
+      <div class="listen" id="listen"><ListenLinks title={song.title} artist={song.artist} /></div>
     </div>
   </div>
 
-  <section class="reviews-section" aria-labelledby="reviews-title">
-    <h2 id="reviews-title">Reviews</h2>
-    {#if data.reviews.length === 0}
-      <p class="no-reviews">No reviews yet.</p>
-    {:else}
-      <div class="review-list">
-        {#each data.reviews as review (review.id)}
-          <article class="review">
-            <div class="review-header">
-              <div class="review-avatar" aria-hidden="true">{review.author.charAt(0)}</div>
-              <div>
-                <strong>{review.author}</strong>
-                <span class="review-date">{review.when}</span>
-              </div>
-              <div class="review-rating" role="img" aria-label="{review.rating} out of 5 stars">{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</div>
-            </div>
-            <p>{review.text}</p>
-          </article>
-        {/each}
-      </div>
-    {/if}
-  </section>
+  <ReviewSection reviews={data.reviews} {form} title={song.title} />
 </div>
 
 <style>
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .song-detail {
     max-width: 800px;
     margin: 0 auto;
@@ -161,24 +142,6 @@
     overflow-wrap: anywhere;
   }
 
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  .no-reviews {
-    margin: 0;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-  }
-
   .meta-row {
     display: flex;
     align-items: center;
@@ -201,105 +164,8 @@
     font-weight: 600;
   }
 
-  .actions {
-    display: flex;
-    gap: 12px;
-    margin-top: 24px;
-  }
-
   .listen {
     margin-top: 20px;
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    text-decoration: none;
-    padding: 10px 24px;
-    border-radius: 24px;
-    font-size: 0.9rem;
-    font-weight: 500;
-    cursor: pointer;
-    border: none;
-    transition: all 0.2s;
-  }
-
-  .btn.primary {
-    background: var(--primary);
-    color: white;
-  }
-
-  .btn.primary:hover {
-    text-decoration: none;
-    background: var(--primary-hover);
-  }
-
-  .reviews-section {
-    margin-top: 32px;
-  }
-
-  .reviews-section h2 {
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin: 0 0 16px;
-  }
-
-  .review-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .review {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px;
-  }
-
-  .review-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-
-  .review-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--primary);
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 600;
-    font-size: 0.85rem;
-    flex-shrink: 0;
-  }
-
-  .review-header strong {
-    font-size: 0.9rem;
-    color: var(--text-primary);
-  }
-
-  .review-date {
-    display: block;
-    font-size: 0.78rem;
-    color: var(--text-tertiary);
-  }
-
-  .review-rating {
-    margin-left: auto;
-    color: var(--star);
-  }
-
-  .review p {
-    margin: 0;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    line-height: 1.5;
   }
 
   @media (max-width: 640px) {

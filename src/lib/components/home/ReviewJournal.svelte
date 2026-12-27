@@ -1,32 +1,37 @@
 <script lang="ts">
   // Home for users with a review in the last 5 days (S16a):
-  // `design/home-light/03-review-journal.html`.
+  // `design/home-light/03-review-journal.html`. The review of the day, then the latest 4 by
+  // anyone without it (S20e).
   import { base } from "$app/paths";
   import Cover from "$lib/components/Cover.svelte";
   import type { HomeReview } from "$lib/home";
+  import LatestReviews from "./LatestReviews.svelte";
   import Stars from "./Stars.svelte";
 
-  let { reviews, reviewOfTheDay }: { reviews: HomeReview[]; reviewOfTheDay: HomeReview | null } = $props();
-
-  const latest = $derived(reviews.filter((review) => review.id !== reviewOfTheDay?.id));
+  let {
+    reviews,
+    reviewOfTheDay,
+    unavailable = false
+  }: { reviews: HomeReview[]; reviewOfTheDay: HomeReview | null; unavailable?: boolean } = $props();
 </script>
 
 <div class="journal">
   {#if reviewOfTheDay}
     {@const featured = reviewOfTheDay}
+    {@const href = `${base}${featured.work.href}`}
     <article class="featured" aria-labelledby="day-title">
-      <span class="featured-cover"><Cover src={featured.song.coverUrl} /></span>
+      <span class="featured-cover"><Cover src={featured.work.coverUrl} /></span>
       <div>
         <h1 id="day-title">Review of the day</h1>
         <blockquote>{featured.text}</blockquote>
         <p>
-          <a class="song" href="{base}/songs/{featured.song.id}">{featured.song.title}</a>
-          <span class="muted">by {featured.song.artist}, from {featured.song.album}</span>
+          <a class="song" {href}>{featured.work.title}</a>
+          <span class="muted">by {featured.work.artist}{#if featured.work.album}, from {featured.work.album}{/if}</span>
         </p>
         <p><Stars rating={featured.rating} /> <span class="by">{featured.author}, {featured.when}</span></p>
         <div class="actions">
-          <a class="btn primary" href="{base}/songs/{featured.song.id}">Write a review</a>
-          <a class="btn" href="{base}/songs/{featured.song.id}">Listen<span class="sr"> to {featured.song.title}</span></a>
+          <a class="btn primary" href="{href}#review-form">Write a review<span class="sr"> of {featured.work.title}</span></a>
+          <a class="btn" href="{href}#listen">Listen<span class="sr"> to {featured.work.title}</span></a>
         </div>
       </div>
     </article>
@@ -34,31 +39,7 @@
     <h1 class="sr">Latest reviews</h1>
   {/if}
 
-  {#if latest.length > 0}
-    <section aria-labelledby="latest-reviews">
-      <h2 id="latest-reviews">Latest reviews</h2>
-      <ul class="feed">
-        {#each latest as review (review.id)}
-          <li>
-            <article class="entry">
-              <blockquote>{review.text}</blockquote>
-              <footer>
-                <span class="thumb"><Cover src={review.song.coverUrl} /></span>
-                <span class="work">
-                  <a class="song" href="{base}/songs/{review.song.id}">{review.song.title}</a>
-                  <span class="muted small">{review.song.artist}</span>
-                </span>
-                <span class="who">
-                  <Stars rating={review.rating} />
-                  <span class="by">{review.author}, {review.when}</span>
-                </span>
-              </footer>
-            </article>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
+  <LatestReviews {reviews} {unavailable} />
 </div>
 
 <style>
@@ -113,12 +94,8 @@
     color: var(--text-secondary);
   }
 
-  .small,
   .by {
     font-size: 0.83rem;
-  }
-
-  .by {
     color: var(--text-tertiary);
   }
 
@@ -154,60 +131,6 @@
     background: var(--primary-hover);
   }
 
-  h2 {
-    margin: 40px 0 8px;
-    font-size: 1.3rem;
-    color: var(--text-primary);
-  }
-
-  .feed {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    columns: 2;
-    column-gap: 48px;
-  }
-
-  .feed li {
-    break-inside: avoid;
-    padding: 24px 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .entry blockquote {
-    margin: 0;
-    font-size: 1.15rem;
-    line-height: 1.5;
-    color: var(--text-primary);
-  }
-
-  footer {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 12px;
-    align-items: center;
-    margin-top: 16px;
-  }
-
-  .thumb {
-    display: block;
-    width: 48px;
-    height: 48px;
-    border-radius: 10px;
-    overflow: hidden;
-  }
-
-  .work .song,
-  .work .muted {
-    display: block;
-  }
-
-  .who {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-  }
-
   .sr {
     position: absolute;
     width: 1px;
@@ -230,16 +153,6 @@
     }
     .featured blockquote {
       font-size: 1.5rem;
-    }
-    .feed {
-      columns: 1;
-    }
-    footer {
-      grid-template-columns: 48px minmax(0, 1fr);
-    }
-    .who {
-      grid-column: 2;
-      align-items: flex-start;
     }
   }
 </style>

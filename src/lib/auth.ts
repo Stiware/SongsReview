@@ -47,6 +47,11 @@ export function signInHref(path: string): string {
 /** Blank by any definition, at least as strict as `has_visible_text` in the database. */
 const BLANK = /^[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]*$/u;
 
+/** At least one character that can be seen: the app's side of `has_visible_text` (S19f). */
+export function hasVisibleText(value: string): boolean {
+	return !BLANK.test(value);
+}
+
 /**
  * The `profiles.display_name` for a Google name (S18c): control characters become spaces, the
  * ends are trimmed, and at most 50 characters (code points) are kept. No name, or a blank one,
@@ -56,7 +61,7 @@ export function displayNameFor(name: unknown): string {
 	if (typeof name !== 'string') return FALLBACK_NAME;
 	const clean = name.replace(/\p{Cc}/gu, ' ').trim();
 	const cut = Array.from(clean).slice(0, MAX_NAME_LENGTH).join('').trimEnd();
-	return BLANK.test(cut) ? FALLBACK_NAME : cut;
+	return hasVisibleText(cut) ? cut : FALLBACK_NAME;
 }
 
 /** The first character of a name, upper case, for the header's avatar. */

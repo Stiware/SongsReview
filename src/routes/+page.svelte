@@ -10,7 +10,7 @@
 </svelte:head>
 
 {#if data.view === "journal"}
-  <ReviewJournal reviews={data.reviews} reviewOfTheDay={data.reviewOfTheDay} />
+  <ReviewJournal reviews={data.reviews} reviewOfTheDay={data.reviewOfTheDay} unavailable={data.reviewsUnavailable} />
 {:else}
-  <SearchFirst reviews={data.reviews} />
+  <SearchFirst reviews={data.reviews} unavailable={data.reviewsUnavailable} />
 {/if}

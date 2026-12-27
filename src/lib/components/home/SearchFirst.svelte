@@ -1,12 +1,11 @@
 <script lang="ts">
-  // Home for visitors without a recent review (S16a): `design/home-light/02-search-first.html`.
-  import { base } from "$app/paths";
-  import Cover from "$lib/components/Cover.svelte";
+  // Home for visitors without a recent review (S16a): `design/home-light/02-search-first.html`,
+  // with the latest 4 reviews by anyone (S20e).
   import type { HomeReview } from "$lib/home";
   import HomeSearch from "./HomeSearch.svelte";
-  import Stars from "./Stars.svelte";
+  import LatestReviews from "./LatestReviews.svelte";
 
-  let { reviews }: { reviews: HomeReview[] } = $props();
+  let { reviews, unavailable = false }: { reviews: HomeReview[]; unavailable?: boolean } = $props();
 </script>
 
 <div class="search-first">
@@ -16,23 +15,7 @@
     <HomeSearch />
   </section>
 
-  {#if reviews.length > 0}
-    <section aria-labelledby="just-reviewed">
-      <h2 id="just-reviewed">Just reviewed</h2>
-      <ul class="grid">
-        {#each reviews as review (review.id)}
-          <li>
-            <a class="card" href="{base}/songs/{review.song.id}">
-              <span class="cover"><Cover src={review.song.coverUrl} /></span>
-              <span class="title">{review.song.title}</span>
-              <span class="artist">{review.song.artist}</span>
-              <span class="meta"><Stars rating={review.rating} /> <span class="author">{review.author}</span></span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
+  <LatestReviews {reviews} {unavailable} />
 </div>
 
 <style>
@@ -42,7 +25,7 @@
 
   .hero {
     max-width: 720px;
-    margin: 32px auto 56px;
+    margin: 32px auto 16px;
   }
 
   h1 {
@@ -62,80 +45,15 @@
     color: var(--text-secondary);
   }
 
-  h2 {
-    margin: 0 0 16px;
-    font-size: 1.3rem;
-    color: var(--text-primary);
-  }
-
-  .grid {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 24px 20px;
-  }
-
-  .card {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.5;
-    color: var(--text-primary);
-    text-decoration: none;
-  }
-
-  .card:hover {
-    text-decoration: none;
-  }
-
-  .card:hover .title {
-    text-decoration: underline;
-  }
-
-  .cover {
-    display: block;
-    aspect-ratio: 1;
-    margin-bottom: 10px;
-    border-radius: 10px;
-    overflow: hidden;
-  }
-
-  .title {
-    font-weight: 600;
-  }
-
-  .artist,
-  .meta {
-    font-size: 0.83rem;
-  }
-
-  .artist {
-    color: var(--text-secondary);
-  }
-
-  .author {
-    color: var(--text-tertiary);
-  }
-
-  @media (max-width: 1000px) {
-    .grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
   @media (max-width: 760px) {
     .search-first {
       padding: 4px 0 32px;
     }
     .hero {
-      margin: 8px auto 40px;
+      margin: 8px auto 8px;
     }
     h1 {
       font-size: 1.8rem;
-    }
-    .grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

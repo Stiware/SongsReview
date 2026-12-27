@@ -5,9 +5,10 @@
   import ListenLinks from "$lib/components/ListenLinks.svelte";
   import SongCard from "$lib/components/SongCard.svelte";
   import TrackList from "$lib/components/browse/TrackList.svelte";
+  import ReviewSection from "$lib/components/reviews/ReviewSection.svelte";
   import { alsoSaved, artistPath, formatCount, formatDuration, hasArtistPage, type TrackState } from "$lib/browse";
 
-  let { data } = $props();
+  let { data, form } = $props();
 
   const album = $derived(data.album);
   const loadHref = $derived(`${base}${album.href}?tracks=1`);
@@ -103,8 +104,15 @@
       {#if album.listenCount > 0}
         <div class="meta">{formatCount(album.listenCount, "listen", "listens")}</div>
       {/if}
-      <p class="reviews">No reviews yet</p>
-      <div class="listen"><ListenLinks title={album.title} artist={album.artist} /></div>
+      {#if data.reviews.average !== null}
+        <p class="reviews">
+          <span class="star" aria-hidden="true">★</span> {data.reviews.average.toFixed(1)}<span class="sr"> average rating</span>
+          · {formatCount(data.reviews.count, "review", "reviews")}
+        </p>
+      {:else if !data.reviews.unavailable}
+        <p class="reviews">No reviews yet</p>
+      {/if}
+      <div class="listen" id="listen"><ListenLinks title={album.title} artist={album.artist} /></div>
     </div>
   </div>
 
@@ -117,6 +125,8 @@
       {@render body(state)}
     {/await}
   </section>
+
+  <ReviewSection reviews={data.reviews} {form} title={album.title} />
 </div>
 
 <style>
@@ -183,6 +193,19 @@
   .reviews {
     margin-top: 4px;
     color: var(--text-tertiary);
+  }
+
+  .star {
+    color: var(--star);
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .listen {
