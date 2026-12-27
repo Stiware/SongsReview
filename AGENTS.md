@@ -53,4 +53,4 @@
 *   **No linter, no formatter** configured. Tests: database access rules (`tests/db/`) and unit tests (`tests/unit/`), both plain `node --test`.
 *   **CI:** `.github/workflows/deploy.yml` publishes `main` to GitHub Pages. It does not run for `amplify`; do not run it by hand on this branch.
 *   **Secrets:** never commit `.secrets/` or `amplify.local.json` (both ignored by git).
-*   **pnpm:** `packageManager` pins 11.12.0. A global pnpm 11.1.1 fails here with `Cannot use 'in' operator to search for 'integrity'`; update it or run `npx pnpm@11.12.0`.
+*   **pnpm:** `packageManager` pins 11.29.1. Never pin 11.12.0: its authors marked it as broken and Amplify refuses to build with it. The owner's global pnpm 11.1.1 fails here; run `npx pnpm@11.29.1` or update it.
