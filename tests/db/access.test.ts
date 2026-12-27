@@ -212,6 +212,7 @@ test('ratings go from 1 to 5 and the text has 1 to 2000 characters', async () =>
 		{ rating: 0, body: 'x' },
 		{ rating: 6, body: 'x' },
 		{ rating: 3, body: '   ' },
+		{ rating: 3, body: '\n\t ' },
 		{ rating: 3, body: 'x'.repeat(2001) }
 	]) {
 		const reply = await call(alice, 'POST', 'reviews', { work_id: song, ...bad });
@@ -323,4 +324,13 @@ test('embedded reads do not reach sign-in accounts or admins', async () => {
 		assert.equal(reply.status, 400, JSON.stringify(reply));
 		assert.ok(!JSON.stringify(reply.body).includes('@example.com'));
 	}
+});
+
+test('profile names have 1 to 50 characters, not only blanks', async () => {
+	const path = `profiles?user_id=eq.${alice.id}`;
+	for (const bad of ['', ' \n\t', `x${' '.repeat(50)}`, 'x'.repeat(51)]) {
+		const reply = await call(alice, 'PATCH', path, { display_name: bad });
+		assert.ok(reply.status >= 400 && reply.status < 500, JSON.stringify(reply));
+	}
+	assert.equal((await call(alice, 'PATCH', path, { display_name: 'x'.repeat(50) })).status, 200);
 });
