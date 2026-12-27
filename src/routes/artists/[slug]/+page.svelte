@@ -24,6 +24,11 @@
           <span>{artist.albumCount} albums</span>
         </div>
         <p class="bio">{artist.bio}</p>
+        {#if artist.imageCredit}
+          <p class="credit">
+            <a href={artist.imageCredit} target="_blank" rel="noopener noreferrer">Photo: Wikimedia Commons<span class="visually-hidden"> (opens in a new tab)</span></a>
+          </p>
+        {/if}
       </div>
     </div>
 
@@ -110,6 +115,31 @@
     font-size: 0.9rem;
     color: var(--text-secondary);
     line-height: 1.6;
+  }
+
+  .credit {
+    margin: 10px 0 0;
+    font-size: 0.78rem;
+  }
+
+  .credit a {
+    color: var(--text-tertiary);
+  }
+
+  .credit a:hover {
+    color: var(--primary);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .songs-section h2 {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from "$app/paths";
   import { page } from "$app/stores";
+  import ListenLinks from "$lib/components/ListenLinks.svelte";
   import { songs, getRelativeTime } from "$lib/stores/mockData";
 
   const song = songs.find((s) => s.id === Number($page.params.id));
@@ -34,6 +35,7 @@
           <button class="btn primary">Write a Review</button>
           <button class="btn secondary">Add to Favorites</button>
         </div>
+        <div class="listen"><ListenLinks title={song.title} artist={song.artist} /></div>
       </div>
     </div>
 
@@ -163,6 +165,10 @@
     display: flex;
     gap: 12px;
     margin-top: 24px;
+  }
+
+  .listen {
+    margin-top: 20px;
   }
 
   .btn {

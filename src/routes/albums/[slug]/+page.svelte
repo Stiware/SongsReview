@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from "$app/paths";
   import { page } from "$app/stores";
+  import ListenLinks from "$lib/components/ListenLinks.svelte";
   import SongCard from "$lib/components/SongCard.svelte";
   import { albums, songs } from "$lib/stores/mockData";
 
@@ -25,6 +26,7 @@
           <span>&middot;</span>
           <span>{album.songCount} songs</span>
         </div>
+        <div class="listen"><ListenLinks title={album.title} artist={album.artist} /></div>
       </div>
     </div>
 
@@ -100,6 +102,10 @@
     gap: 8px;
     font-size: 0.9rem;
     color: var(--text-secondary);
+  }
+
+  .listen {
+    margin-top: 20px;
   }
 
   .tracklist h2 {

@@ -1,19 +1,17 @@
 <script lang="ts">
   import { base } from "$app/paths";
+  import { page } from "$app/state";
 
-  let searchQuery = $state("");
+  // Keep the query in the box while on /search (S12b).
+  let searchQuery = $derived(
+    page.route.id === "/search" ? (page.url.searchParams.get("q") ?? "") : ""
+  );
   let isLoggedIn = $state(false);
   let isDark = $state(false);
 
   $effect(() => {
     isDark = document.documentElement.classList.contains("dark");
   });
-
-  function handleSearch(e: Event) {
-    const form = e.currentTarget as HTMLFormElement;
-    const data = new FormData(form);
-    searchQuery = data.get("search") as string;
-  }
 
   function toggleTheme() {
     const now = document.documentElement.classList.toggle("dark");
@@ -50,12 +48,12 @@
     </a>
   </div>
 
-  <form class="search-bar" onsubmit={handleSearch}>
-    <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <form class="search-bar" role="search" method="GET" action="{base}/search">
+    <svg class="search-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="11" cy="11" r="8"/>
       <path d="m21 21-4.3-4.3"/>
     </svg>
-    <input type="search" name="search" placeholder="Search songs, artists, albums..." value={searchQuery} />
+    <input type="search" name="q" aria-label="Search songs, artists, albums" placeholder="Search songs, artists, albums..." value={searchQuery} />
   </form>
 
   <div class="header-right">
