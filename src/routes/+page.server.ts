@@ -1,12 +1,13 @@
 import { dev } from '$app/environment';
 import { chooseHome, pickReviewOfTheDay, type HomeReview, type HomeView } from '$lib/home';
+import { latestReviewOf } from '$lib/server/auth';
 import { getRelativeTime, reviews, songs } from '$lib/stores/mockData';
 import type { PageServerLoad } from './$types';
 
 // The server picks the home (S16a), so the page never switches after loading.
-export const load: PageServerLoad = ({ url }) => {
-	// No session yet: T3 supplies the user and T5 their latest review date.
-	const latestReview: Date | null = null;
+export const load: PageServerLoad = async ({ url, locals }) => {
+	// The signed-in user's latest review (S18d); signed out, or a failed read, is none.
+	const latestReview = locals.user ? await latestReviewOf(locals.user.id) : null;
 
 	// Development only: `/?home=journal` and `/?home=search` preview each page (S16b).
 	const preview = dev ? url.searchParams.get('home') : null;

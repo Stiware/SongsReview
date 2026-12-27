@@ -1,13 +1,58 @@
 {
   "name": "songreview",
   "env": {
-    "production": {},
-    "preview": {}
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "SongReview",
+          "emailAndPassword": {
+            "enabled": false
+          },
+          "socialProviders": {
+            "google": {
+              "clientId": "748503049791-p7lhompaghhq9pt121nrpo0mmfk97pij.apps.googleusercontent.com",
+              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+            }
+          }
+        }
+      }
+    },
+    "preview": {
+      "backend": {
+        "auth": {
+          "appName": "SongReview",
+          "emailAndPassword": {
+            "enabled": false
+          },
+          "socialProviders": {
+            "google": {
+              "clientId": "748503049791-p7lhompaghhq9pt121nrpo0mmfk97pij.apps.googleusercontent.com",
+              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+            }
+          }
+        }
+      }
+    }
   },
   "deploy": {
     "install": "pnpm install --frozen-lockfile",
     "build": "pnpm build",
     "output_directory": ".amplify"
   },
-  "backend": {}
+  // Local stack only: email and password stay on for the access tests (S18e).
+  // Deployed environments use the "env" blocks above, which accept only Google.
+  "backend": {
+    "auth": {
+      "appName": "SongReview",
+      "emailAndPassword": {
+        "enabled": true
+      },
+      "socialProviders": {
+        "google": {
+          "clientId": "748503049791-p7lhompaghhq9pt121nrpo0mmfk97pij.apps.googleusercontent.com",
+          "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+        }
+      }
+    }
+  }
 }

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { base } from "$app/paths";
+  import { page } from "$app/state";
+  import { signInHref } from "$lib/auth";
   import Cover from "$lib/components/Cover.svelte";
   import ListenLinks from "$lib/components/ListenLinks.svelte";
 
@@ -54,7 +56,9 @@
         {/if}
       </div>
       <div class="actions">
-        <a class="btn primary" href="{base}/auth">Sign in to write a review</a>
+        {#if !page.data.user}
+          <a class="btn primary" href={base + signInHref(page.url.pathname.slice(base.length))}>Sign in to write a review</a>
+        {/if}
       </div>
       <div class="listen"><ListenLinks title={song.title} artist={song.artist} /></div>
     </div>

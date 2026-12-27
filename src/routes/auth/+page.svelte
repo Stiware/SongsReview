@@ -1,66 +1,94 @@
 <script lang="ts">
-  let isSignUp = $state(false);
-  let email = $state("");
-  let password = $state("");
-  let name = $state("");
+  // /auth (S18a): Google only. The server sends signed-in users back already; here the button
+  // starts the Google sign-in, which returns through this page so it can say what went wrong
+  // or send the user on to `data.back`.
+  import { onMount } from "svelte";
+  import { base } from "$app/paths";
+  import { AUTH_MESSAGES, signInErrorMessage } from "$lib/auth";
+  import { backend } from "$lib/backend";
+
+  let { data } = $props();
+
+  // null until known; false when the backend does not offer Google (not set up yet).
+  let googleReady = $state<boolean | null>(null);
+  let starting = $state(false);
+  let failure = $state<string | null>(null);
+
+  const message = $derived(failure ?? data.error ?? (googleReady === false ? AUTH_MESSAGES.notConfigured : null));
+
+  onMount(() => {
+    const client = backend();
+    if (!client) {
+      googleReady = false;
+      return;
+    }
+    client.auth.getMethods().then(({ data: methods, error }) => {
+      if (error) {
+        // Unknown: let the button try, and explain what comes back.
+        googleReady = error.status === 0 ? null : true;
+        if (error.status === 0) failure = AUTH_MESSAGES.unreachable;
+        return;
+      }
+      googleReady = !!methods?.social.some((p) => p.id === "google");
+    });
+  });
+
+  async function continueWithGoogle() {
+    const client = backend();
+    if (!client) {
+      failure = AUTH_MESSAGES.notConfigured;
+      return;
+    }
+    starting = true;
+    failure = null;
+    const callbackURL = new URL(`${base}/auth`, location.origin);
+    callbackURL.searchParams.set("return", data.back);
+    const { data: started, error } = await client.auth.signIn.social({
+      provider: "google",
+      callbackURL: callbackURL.href,
+    });
+    if (error || !started?.url) {
+      failure = signInErrorMessage(error?.code ?? "failed", error?.status) ?? AUTH_MESSAGES.failed;
+      if (error?.code === "PROVIDER_NOT_FOUND") googleReady = false;
+      starting = false;
+      return;
+    }
+    location.assign(started.url);
+  }
 </script>
+
+<svelte:head>
+  <title>Sign in · SongReview</title>
+</svelte:head>
 
 <div class="auth-page">
   <div class="auth-card">
     <div class="auth-header">
-      <svg class="auth-logo" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="auth-logo" aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M9 18V5l12-2v13"/>
         <circle cx="6" cy="18" r="3"/>
         <circle cx="18" cy="16" r="3"/>
       </svg>
-      <h1>{isSignUp ? "Create Account" : "Sign In"}</h1>
-      <p>{isSignUp ? "Join the community and share your reviews" : "Welcome back! Sign in to continue"}</p>
+      <h1>Sign in</h1>
+      <p>Sign in to write reviews and keep your listening journal.</p>
     </div>
 
-    <form onsubmit={(e) => e.preventDefault()}>
-      {#if isSignUp}
-        <div class="form-group">
-          <label for="name">Full Name</label>
-          <input id="name" type="text" bind:value={name} placeholder="John Doe" />
-        </div>
-      {/if}
+    <p id="auth-message" class="message" class:notice={message === AUTH_MESSAGES.notConfigured} role="status">{message ?? ""}</p>
 
-      <div class="form-group">
-        <label for="email">Email</label>
-        <input id="email" type="email" bind:value={email} placeholder="you@example.com" />
-      </div>
+    <button
+      class="btn social"
+      type="button"
+      onclick={continueWithGoogle}
+      disabled={starting || googleReady === false}
+      aria-describedby={message ? "auth-message" : undefined}
+    >
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      {starting ? "Opening Google…" : "Continue with Google"}
+    </button>
 
-      <div class="form-group">
-        <label for="password">Password</label>
-        <input id="password" type="password" bind:value={password} placeholder="••••••••" />
-      </div>
+    <noscript><p class="message">Signing in needs JavaScript.</p></noscript>
 
-      <button type="submit" class="btn primary">
-        {isSignUp ? "Create Account" : "Sign In"}
-      </button>
-    </form>
-
-    <div class="divider">
-      <span>or</span>
-    </div>
-
-    <div class="social-buttons">
-      <button class="btn social">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        Continue with Google
-      </button>
-      <button class="btn social">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.2 11.39.6.1.82-.26.82-.58 0-.29-.01-1.24-.02-2.25-3.34.72-4.04-1.44-4.04-1.44-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.1-.78.42-1.3.76-1.6-2.66-.3-5.46-1.33-5.46-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23.96-.27 1.98-.4 3-.4s2.04.13 3 .4c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.8 5.63-5.47 5.93.43.37.82 1.1.82 2.22 0 1.6-.01 2.89-.01 3.28 0 .32.22.7.83.58C20.56 21.8 24 17.3 24 12 24 5.37 18.63 0 12 0z"/></svg>
-        Continue with GitHub
-      </button>
-    </div>
-
-    <p class="toggle">
-      {isSignUp ? "Already have an account?" : "Don't have an account?"}
-      <button class="link-btn" onclick={() => { isSignUp = !isSignUp; }}>
-        {isSignUp ? "Sign In" : "Sign Up"}
-      </button>
-    </p>
+    <p class="toggle"><a href="{base}{data.back}">Not now, go back</a></p>
   </div>
 </div>
 
@@ -102,73 +130,22 @@
     color: var(--text-secondary);
   }
 
-  .form-group {
-    margin-bottom: 16px;
-  }
-
-  label {
-    display: block;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--text-primary);
-    margin-bottom: 6px;
-  }
-
-  input {
-    width: 100%;
-    padding: 10px 14px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
+  .message {
+    margin: 0 0 16px;
     font-size: 0.9rem;
-    background: var(--bg);
-    color: var(--text-primary);
-    transition: border-color 0.2s;
+    color: var(--danger);
+    text-align: center;
   }
 
-  input:focus {
-    border-color: var(--primary-text);
-    box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.1);
+  .message:empty {
+    display: none;
   }
 
-  .btn.primary {
-    width: 100%;
-    padding: 12px;
-    border: none;
+  .message.notice {
+    padding: 12px 14px;
     border-radius: 12px;
-    background: var(--primary);
-    color: white;
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-
-  .btn.primary:hover {
-    background: var(--primary-hover);
-  }
-
-  .divider {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 24px 0;
-  }
-
-  .divider::before, .divider::after {
-    content: "";
-    flex: 1;
-    border-top: 1px solid var(--border);
-  }
-
-  .divider span {
-    font-size: 0.85rem;
-    color: var(--text-tertiary);
-  }
-
-  .social-buttons {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    background: var(--accent-bg);
+    color: var(--text-primary);
   }
 
   .btn.social {
@@ -177,6 +154,7 @@
     justify-content: center;
     gap: 8px;
     width: 100%;
+    min-height: 44px;
     padding: 11px;
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -188,28 +166,29 @@
     transition: background 0.2s;
   }
 
-  .btn.social:hover {
+  .btn.social:hover:not(:disabled) {
     background: var(--bg-elevated);
+  }
+
+  .btn.social:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 
   .toggle {
     text-align: center;
     margin: 20px 0 0;
     font-size: 0.9rem;
-    color: var(--text-secondary);
   }
 
-  .link-btn {
-    background: none;
-    border: none;
+  .toggle a {
     color: var(--primary-text);
-    font-weight: 600;
-    cursor: pointer;
-    font-size: 0.9rem;
-    padding: 0;
+    font-weight: 500;
   }
 
-  .link-btn:hover {
-    text-decoration: underline;
+  @media (max-width: 480px) {
+    .auth-card {
+      padding: 24px;
+    }
   }
 </style>

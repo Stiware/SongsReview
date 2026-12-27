@@ -1,9 +1,12 @@
 <script lang="ts">
   import { base } from "$app/paths";
+  import { invalidateAll } from "$app/navigation";
   import { page } from "$app/state";
+  import { AUTH_MESSAGES, initialOf, signInHref } from "$lib/auth";
+  import { backend } from "$lib/backend";
 
   // The single bar of the home designs on every page (S16d): logo, navigation, search,
-  // theme button and Sign in. The search-first home has its own big search box, so the
+  // theme button and Sign in, or the user's name and Sign out (S18b). The search-first home has its own big search box, so the
   // bar leaves its box out there.
   // `route` is the route id, which does not change with `base` (relative while rendering
   // on the server).
@@ -19,8 +22,26 @@
   let searchQuery = $derived(
     page.route.id === "/search" ? (page.url.searchParams.get("q") ?? "") : ""
   );
-  let isLoggedIn = $state(false);
+  // Only the id and display name reach the page (`+layout.server.ts`).
+  const user = $derived(page.data.user as { id: string; name: string } | null | undefined);
+  // The page to come back to after signing in. The app has no base path (`base` is only made
+  // relative while rendering), so the address is the page's own path.
+  const signIn = $derived(base + signInHref(page.url.pathname + page.url.search));
+  let signingOut = $state(false);
+  let signOutError = $state("");
   let isDark = $state(false);
+
+  async function signOut() {
+    const client = backend();
+    if (!client || signingOut) return;
+    signingOut = true;
+    signOutError = "";
+    const { error } = await client.auth.signOut().catch(() => ({ error: true }));
+    signOutError = error ? AUTH_MESSAGES.signOutFailed : "";
+    // The server reads the session again and every page shows the signed-out state.
+    await invalidateAll();
+    signingOut = false;
+  }
 
   $effect(() => {
     isDark = document.documentElement.classList.contains("dark");
@@ -78,11 +99,18 @@
           </svg>
         {/if}
       </button>
-      {#if isLoggedIn}
+      {#if user}
         <a class="btn primary" href="{base}/upload">Upload</a>
-        <div class="avatar">U</div>
+        <span class="user">
+          <span class="avatar" aria-hidden="true">{initialOf(user.name)}</span>
+          <span class="name">{user.name}</span>
+        </span>
+        <button class="btn" type="button" onclick={signOut} disabled={signingOut}>Sign out</button>
       {:else}
-        <a class="btn" href="{base}/auth">Sign in</a>
+        <a class="btn" href={signIn}>Sign in</a>
+      {/if}
+      {#if signOutError}
+        <p class="sign-out-error" role="alert">{signOutError}</p>
       {/if}
     </div>
   </div>
@@ -237,7 +265,43 @@
     background: var(--primary-hover);
   }
 
+  button.btn {
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  button.btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .user {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .name {
+    max-width: 14ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .sign-out-error {
+    margin: 0;
+    font-size: 0.83rem;
+    color: var(--danger);
+  }
+
   .avatar {
+    flex-shrink: 0;
     width: 44px;
     height: 44px;
     border-radius: 50%;
@@ -284,6 +348,14 @@
 
   /* Phones: navigation, then search, each on its own row. */
   @media (max-width: 760px) {
+    /* Only the initial; the name stays for screen readers. */
+    .name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
     .nav {
       width: 100%;
     }
