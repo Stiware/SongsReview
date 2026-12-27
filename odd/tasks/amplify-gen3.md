@@ -45,6 +45,15 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
   - S16d: Both use the real covers, work in dark mode and on phones, and use only tokens from `design/system.md`. The header becomes the single bar of the designs on every page, keeping the theme button; on search first it has no second search box.
   - S16e: Until T5 the reviews shown are sample data.
 
+- S17: "pues ya que tenemos bastantes registros reemplaza los artistas de prueba y albums y mustra algunos reales":
+  - S17a: `/albums` lists saved albums, most listened first, 48 per page with previous and next links that work without JavaScript. It says how many there are.
+  - S17b: `/artists` lists the artists of the saved catalog the same way, one entry per artist, with the number of saved albums and songs. There are no artist photos in the catalog, so the cover of their most listened album stands in; the eight artists that have a credited Wikimedia photo keep it.
+  - S17c: `/artists/[slug]` shows that artist's saved albums and songs, and `/albums/[slug]` that album with its saved songs, labeled "Popular songs" because the track list is not complete. Artist slugs keep letters of any alphabet; two albums with the same title have different addresses. `/artists/queen` and `/albums/thriller` keep working.
+  - S17d: `/songs/[id]` also accepts a saved song's MusicBrainz id. Search results, including those shown while typing, link to these pages.
+  - S17e: Nothing is invented: genre, year, biography, duration and rating appear only when we have them. An item with no reviews says so. Unknown addresses answer 404.
+  - S17f: The sample artists and albums are removed. Sample songs and reviews stay only for the home until T5. If the database fails, the pages say so and answer 503.
+  - S17g: Listening links stay on songs and albums (S13).
+
 ## Tasks
 
 - [x] T1: Phase 1, base (S1-S6) | inline | commit: e90b42c
@@ -53,6 +62,7 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - [x] T2c: MusicBrainz search, real covers and listening links (S5, S12, S13) | worker | commit: 3fc67e2
 - [ ] T2d: Search our database first, with a saved catalog (S7, S14, S15) | worker | commit: pending
 - [x] T2e: Two home pages chosen by recent activity (S16) | worker | commit: b6dcd94
+- [ ] T2f: Real artists and albums (S17), after T2d | worker | commit: pending
 - [ ] T3: Phase 3, Google sign-in (S8) | commit: pending
 - [ ] T4: Phase 4, catalog (S9) | commit: pending
 - [ ] T5: Phase 5, connect the frontend (S5, S10) | commit: pending
@@ -84,3 +94,4 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L22 (design): `design/home-light/` holds three home directions in light mode: `01-refined-list.html`, `02-search-first.html`, `03-review-journal.html`. Waiting for the owner to choose one. `design/system.md` records the tokens.
 - L23 (owner, verbatim): "me gustan el 2 y el 3 implementa ambos, si el usuario ya tiene una reseña que le muestre el 3. si no ha hecho reseñas aun o en un lapso de 5 días que muestre el 2". Chosen artboards: `02-search-first.html` and `03-review-journal.html`; `01-refined-list.html` stays as an alternative. T3 must pass the session and T5 the user's latest review date and real reviews (S16a, S16e).
 - L24 (T2e evidence): 9 unit tests cover the 5-day rule; both homes were compared with their artboards in light and dark, desktop and phone. Typing was tested with stubbed answers and once with the real saved catalog. Not checked: a screen reader, and that the built app ignores `?home=`.
+- L25 (owner, verbatim): "pues ya que tenemos bastantes registros reemplaza los artistas de prueba y albums y mustra algunos reales". Starts when T2d ends: the owner's machine has 4 cores, so only one worker runs at a time.
