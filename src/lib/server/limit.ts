@@ -32,8 +32,13 @@ export function createLimiter({ max, windowMs, now = Date.now, maxVisitors = 10_
  * Who is asking: the account, or the last address in `x-forwarded-for`, which our own proxy
  * adds; a visitor can write the ones before it. Without the header, the connection's address.
  */
-export function visitorKey(from: { userId: string | null; headers: Headers; address: string }): string {
+export function visitorKey(from: { userId: string | null; headers: Headers; address: () => string }): string {
 	if (from.userId) return `user:${from.userId}`;
 	const last = (from.headers.get('x-forwarded-for') ?? '').split(',').at(-1)?.trim();
-	return `ip:${last || from.address}`;
+	if (last) return `ip:${last}`;
+	try {
+		return `ip:${from.address()}`;
+	} catch {
+		return 'ip:unknown';
+	}
 }

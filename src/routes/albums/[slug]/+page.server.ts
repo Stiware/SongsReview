@@ -26,7 +26,7 @@ export const load: PageServerLoad = async (event) => {
 	const asks = isDataRequest || url.searchParams.has('tracks');
 	if (saved.length > 0) tracks = { status: 'ok', tracks: saved };
 	else if (known || !asks) tracks = known ?? { status: 'pending' };
-	else if (!mayLookUp(event)) tracks = { status: 'unavailable' };
+	else if (!mayLookUp(event)) tracks = { status: 'limited' };
 	else tracks = isDataRequest ? fetchTracks(album.mbid) : await fetchTracks(album.mbid);
 
 	return { album, songs, tracks, reviews: await reviews };

@@ -106,7 +106,7 @@ export function mayLookUp(event: Pick<RequestEvent, 'locals' | 'request' | 'getC
 		visitorKey({
 			userId: event.locals.user?.id ?? null,
 			headers: event.request.headers,
-			address: event.getClientAddress()
+			address: () => event.getClientAddress()
 		})
 	);
 }

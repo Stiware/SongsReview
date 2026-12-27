@@ -79,7 +79,11 @@
       {#if state.status === "none"}
         MusicBrainz todavía no tiene la lista de canciones de este álbum.
       {:else}
-        La lista completa no está disponible ahora mismo porque MusicBrainz está ocupado.
+        {#if state.status === "limited"}
+          Has pedido muchas listas seguidas. Espera un minuto para ver la de este álbum.
+        {:else}
+          La lista completa no está disponible ahora mismo porque MusicBrainz está ocupado.
+        {/if}
         <a href={loadHref} onclick={retry}>Reintentar</a>
       {/if}
     </p>

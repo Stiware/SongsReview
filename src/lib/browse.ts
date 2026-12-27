@@ -362,7 +362,9 @@ export type TrackOutcome =
 	/** MusicBrainz has no Official release with tracks for this album. */
 	| { status: 'none' }
 	/** MusicBrainz is busy or failed; the next view tries again. */
-	| { status: 'unavailable' };
+	| { status: 'unavailable' }
+	/** This visitor asked for too many lists in a minute (S24). */
+	| { status: 'limited' };
 
 /** What an album page knows about its list; `pending` means the page still has to ask. */
 export type TrackState = TrackOutcome | { status: 'pending' };
