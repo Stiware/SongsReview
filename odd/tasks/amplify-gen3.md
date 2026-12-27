@@ -38,13 +38,11 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
   - S15c: A starting catalog that does not expire: ListenBrainz's 1000 most listened albums and 1000 songs, plus the best-known songs and albums of those albums' artists. It is a generated SQL file, safe to run again, under 5 MB.
   - S15d: "thriller" gives Michael Jackson first for both songs and albums, "yesterday" gives The Beatles, "blinding lights" gives The Weeknd, all without calling MusicBrainz.
 
-- S16: "me gustan el 2 y el 3 implementa ambos, si el usuario ya tiene una reseña que le muestre el 3. si no ha hecho reseñas aun o en un lapso de 5 días que muestre el 2":
-  - S16a: The home shows `design/home-light/03-review-journal.html` when the signed-in user wrote a review in the last 5 days (exactly 5 days counts), and `design/home-light/02-search-first.html` otherwise: signed out, no reviews, or the last one is older. The server decides, so the page does not change after loading.
-  - S16b: Until T3 there is no session, so everyone gets "search first". In development only, `/?home=journal` and `/?home=search` preview each one; the built app ignores it.
-  - S16c: Search first: results from our database appear while typing (`/api/search?saved=1`, songs and albums, after a short pause, from 2 characters), never calling MusicBrainz. Keyboard and screen reader friendly; Enter opens `/search?q=`, which also works without JavaScript. "Search more on MusicBrainz" opens the full search.
-  - S16d: Both use the real covers, work in dark mode and on phones, and use only tokens from `design/system.md`. The header becomes the single bar of the designs on every page, keeping the theme button; on search first it has no second search box.
-  - S16e: Until T5 the reviews shown are sample data.
-
+- S16 (rewritten by L45): "en la pagina home esta quedando muy vacía, creo que es mejor que aparezca grande el buscador de canciones y abajo las ultimas canciones reseñadas." One home for everyone, signed in or not:
+  - S16a: The big search box leads the page, as in `design/home-light/02-search-first.html`, larger than today. The review journal, the review of the day and the 5-day rule are removed, with their code and the `/?home=` preview.
+  - S16b: Below it, "Últimas reseñas": the latest 4 reviews by anyone (S20e), newest first, as cards with a large cover, title, artist, stars, author, date and the start of the text. Four columns on wide screens, two on tablets, one or two on phones.
+  - S16c: So the page is not empty while there are few reviews, "Álbumes populares" follows: the 6 most listened saved albums nobody has reviewed yet, linking to their pages.
+  - S16d: Results from our database appear while typing (`/api/search?saved=1`, songs and albums, after a short pause, from 2 characters), never calling MusicBrainz. Keyboard and screen reader friendly; Enter opens `/search?q=`, which also works without JavaScript. The header has no second search box here.
 - S17: "pues ya que tenemos bastantes registros reemplaza los artistas de prueba y albums y mustra algunos reales":
   - S17a: `/albums` lists saved albums, most listened first, 48 per page with previous and next links that work without JavaScript. It says how many there are.
   - S17b: `/artists` lists the artists of the saved catalog the same way, one entry per artist, with the number of saved albums and songs. There are no artist photos in the catalog, so the cover of their most listened album stands in; the eight artists that have a credited Wikimedia photo keep it.
@@ -75,9 +73,15 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
   - S20b: Forms are SvelteKit form actions that also work without JavaScript. Errors keep what was typed. Signed out, the page offers "Sign in to write a review" and returns to it.
   - S20c: The visitor sends only which song or album it is, never its data. The server takes title, artist and cover from what it already saved from MusicBrainz, and saves the `works` row once, with the privileged writer. The review itself is written, edited and deleted with the user's own token, so row level security decides.
   - S20d: Song and album pages show all reviews, newest first, with author, stars, date and text, plus the average and the count. A reviewed item keeps its page after its catalog row expires.
-  - S20e: "poner las ultimas reseñas hechas en general, ultimas 4 o así". Both homes show the latest 4 reviews by anyone, newest first, each with cover, title, artist, author, stars, date and the start of its text, linking to the song or album. In the journal they come after the review of the day, which follows its rule and is not repeated among the 4. With no reviews yet, they invite people to write the first one. All sample songs and reviews are removed.
+  - S20e: "poner las ultimas reseñas hechas en general, ultimas 4 o así". The home shows them as S16b says. With no reviews yet, it invites people to write the first one. All sample songs and reviews are removed.
   - S20f: `/upload` is removed: it uploaded audio, which the plan does not include, and reviewing starts from the search. Its address goes to the home.
   - S20g: Averages come from a view with `security_invoker = true`.
+
+- S21: "aunque el nombre le la aplicación es en ingles creo que toda la pagina y las funcionalides deberían ser en español". Replaces the English copy of S12f, S18 and S20:
+  - S21a: Everything a visitor sees, hears from a screen reader or gets as a message is in neutral Spanish, with "tú": pages, titles, buttons, forms, errors (API answers included), empty states, dates and numbers. `<html lang="es">`. The name SongReview stays, and so do song, album, artist and platform names.
+  - S21b: Dates read "hace 5 min", "hace 3 h", "hace 2 días", then "28 dic 2026"; numbers use Spanish separators; singular and plural are right.
+  - S21c: The name for an account without one is "Oyente". The sign-in client asks the backend for Spanish.
+  - S21d: Addresses, code, comments, tests' names and technical documents stay in English.
 
 ## Tasks
 
@@ -91,6 +95,7 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - [x] T2g: Review follow-ups (S19) | commit: 978823c
 - [x] T3: Phase 3, Google sign-in (S8, S18) | worker | commit: b89abee, 189a676, 094dbd5
 - [x] T4: Phases 4 and 5, write and read reviews (S9, S10, S20) | worker | commit: 95448c0
+- [ ] T5: One home and everything in Spanish (S16, S21) | worker | commit: pending
 - [ ] T6: Phase 6, deployment (S3, S11) | commit: pending
 
 ## Log
@@ -138,3 +143,5 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L41 (owner, verbatim): "sí, sube a git ya que el login funcionó y el cerrar sesión tambien funcionó. como los cambios realizados el home debería cambiar y no sé poner las ultimas reseñas hechas en general, ultimas 4 o así". Confirms S8 with a real account, authorizes pushing each finished part to `amplify`, and rewrites S20e.
 - L42 (T4 evidence): 141 unit and 42 database tests, `check` and `build` pass. With two throwaway users: write, edit, delete, a crafted delete of the other's review (refused), invalid values, signed out and without JavaScript. Seen in screenshots, light and dark, desktop and phone. Only in unit tests: an admin's delete and an expired session. SvelteKit's origin check is off in the dev server and was confirmed on the built app (403).
 - L43 (independent verification and native review of T4): nobody could change, delete or impersonate another user's review; the admin deleted but could not edit; the token never reached a page. Fixed: a repeated form field was accepted; a new review could silently replace an older one; unsaved edits could be lost while an album loaded its track list (checked in a browser). Failures are now logged without personal data. Left open: `search_catalog` adds up all reviews on each search, fine for ten people but to be changed if reviews grow to many thousands.
+- L44: T4 is on GitHub up to 7714042. Its last commit, a one-line fix, was tried live but not natively reviewed.
+- L45 (owner, verbatim): "2 cosas, en la pagina home esta quedando muy vacía, creo que es mejor que aparezca grande el buscador de canciones y abajo las ultimas canciones reseñadas. la segunda es que aunque el nombre le la aplicación es en ingles creo que toda la pagina y las funcionalides deberían ser en español". Replaces the two homes of L23. "Álbumes populares" (S16c) is the parent's addition against the emptiness; the owner may drop it. Deployment is still waiting for the owner's answer.
