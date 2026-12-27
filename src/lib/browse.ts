@@ -48,9 +48,12 @@ export function songPath(id: string | number): string {
 	return `/songs/${id}`;
 }
 
+/** Control characters never belong in an address; Postgres refuses the null one. */
+const CONTROL = /\p{Cc}/u;
+
 /** Artists with a page of their own (the catalog leaves out unknown and Various Artists). */
 export function hasArtistPage(slug: string | null | undefined): slug is string {
-	return !!slug && slug !== 'various-artists';
+	return !!slug && slug !== 'various-artists' && !CONTROL.test(slug);
 }
 
 export interface AlbumAddress {
@@ -60,8 +63,9 @@ export interface AlbumAddress {
 	mbid: string | null;
 }
 
-/** Reads an album address (decoded route parameter); `null` when empty. */
+/** Reads an album address (decoded route parameter); `null` when it cannot name one. */
 export function parseAlbumAddress(param: string): AlbumAddress | null {
+	if (CONTROL.test(param)) return null;
 	const value = param.trim().normalize('NFC');
 	if (value === '') return null;
 	if (isMbid(value)) return { slug: '', prefix: null, mbid: value.toLowerCase() };

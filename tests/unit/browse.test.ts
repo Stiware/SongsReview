@@ -1,6 +1,6 @@
 // Pure browsing rules (S17): addresses, paging, track lists from MusicBrainz and the
 // track-list loader. Stubbed MusicBrainz and store, no network.
-// Run: node --test src/lib/browse.test.ts
+// Run with `pnpm run test:unit`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -11,6 +11,7 @@ import {
 	artistPhoto,
 	createTrackLoader,
 	formatDuration,
+	hasArtistPage,
 	otherSongs,
 	pageInfo,
 	parseAlbumAddress,
@@ -257,4 +258,12 @@ test('a busy or failing MusicBrainz is retried on the next view and nothing is s
 
 	const thrown = createTrackLoader({ get: async () => { throw new Error('boom'); }, save: async () => {} });
 	assert.deepEqual(await thrown.load(THRILLER), { status: 'unavailable' });
+});
+
+test('addresses with control characters name nothing', () => {
+	for (const bad of ['\u0000', 'a\u0000b', 'thriller\n', '\u007f']) {
+		assert.equal(parseAlbumAddress(bad), null);
+		assert.equal(hasArtistPage(bad), false);
+	}
+	assert.equal(hasArtistPage('米津玄師'), true);
 });
