@@ -244,10 +244,6 @@
   .reviews {
     margin: 0;
     font-size: 0.9rem;
-    color: var(--text-secondary);
-  }
-
-  .reviews {
     color: var(--text-tertiary);
   }
 

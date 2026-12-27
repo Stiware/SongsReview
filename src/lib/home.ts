@@ -9,8 +9,13 @@ import { textLength, type FeedRow } from './reviews.ts';
 export const HOME_LATEST = 4;
 /** How many popular albums the home shows (S16c). */
 export const HOME_POPULAR = 6;
-/** Most listened albums read to find them: a few more, since reviewed ones are left out. */
-export const POPULAR_READ = 24;
+/** Most rows one read answers. */
+const READ_MAX = 1000;
+
+/** How many of the most listened albums to read so that `HOME_POPULAR` remain once the reviewed ones are left out. */
+export function popularReadSize(reviewedAlbums: number): number {
+	return Math.min(HOME_POPULAR + reviewedAlbums, READ_MAX);
+}
 
 /** The first `HOME_POPULAR` albums, most listened first, without the reviewed ones. */
 export function pickPopularAlbums<T extends { mbid: string }>(mostListened: T[], reviewed: ReadonlySet<string>): T[] {

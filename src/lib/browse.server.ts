@@ -13,6 +13,7 @@ import {
 	artistPhoto,
 	createTrackLoader,
 	hasArtistPage,
+	mainArtist,
 	pageInfo,
 	parseAlbumAddress,
 	pickSongAlbum,
@@ -29,7 +30,7 @@ import {
 	type Track,
 	type TrackOutcome
 } from '$lib/browse';
-import { POPULAR_READ, pickPopularAlbums } from '$lib/home';
+import { pickPopularAlbums, popularReadSize } from '$lib/home';
 
 export const CATALOG_UNAVAILABLE = 'El catálogo de música no está disponible en este momento. Inténtalo de nuevo en unos segundos.';
 const READ_TIMEOUT_MS = 5000;
@@ -210,8 +211,12 @@ async function findArtist(slug: string): Promise<ArtistSummary | null> {
 /** An artist with their saved albums and saved songs, or `null`. */
 export async function getArtist(slug: string) {
 	if (!hasArtistPage(slug)) return null;
-	const [artist, albums, songs] = await Promise.all([
+	const [artist, reviewed, albums, songs] = await Promise.all([
 		findArtist(slug),
+		// What was reviewed stays, though its catalog rows expire (S20d).
+		read<WorkRow & { kind: 'song' | 'album' }>(
+			clients().reader.from('works').select(`kind,${WORK_COLUMNS}`).eq('artist_slug', slug).order('id').limit(500)
+		),
 		read<ItemRow>(
 			items().select(COLUMNS).eq('kind', 'album').eq('artist_slug', slug)
 				.order('listen_count', { ascending: false }).order('mbid').limit(200)
@@ -221,8 +226,28 @@ export async function getArtist(slug: string) {
 				.order('listen_count', { ascending: false }).order('mbid').limit(500)
 		)
 	]);
-	if (!artist) return null;
-	return { artist, albums: albums.rows.map(toAlbum), songs: songs.rows.map(toSong) };
+	const merged = (kind: 'song' | 'album', saved: ItemRow[]) => {
+		const ids = new Set(saved.map((row) => row.mbid));
+		return [...saved, ...reviewed.rows.filter((w) => w.kind === kind && !ids.has(w.mbid)).map(fromWork)];
+	};
+	const allAlbums = merged('album', albums.rows).map(toAlbum);
+	const allSongs = merged('song', songs.rows).map(toSong);
+	const first = allAlbums[0] ?? allSongs[0];
+	if (!first) return null;
+	// Counts and lists agree, with or without catalog rows.
+	const summary: ArtistSummary = {
+		...(artist ?? {
+			slug,
+			name: mainArtist(first.artist),
+			listenCount: 0,
+			coverUrl: first.coverUrl,
+			photo: artistPhoto(slug),
+			href: artistPath(slug)
+		}),
+		albumCount: Math.max(allAlbums.length, artist?.albumCount ?? 0),
+		songCount: Math.max(allSongs.length, artist?.songCount ?? 0)
+	};
+	return { artist: summary, albums: allAlbums, songs: allSongs };
 }
 
 /** One line in the server log for a part of a page that failed and was left out. */
@@ -271,20 +296,16 @@ export async function mostReviewedArtists(): Promise<{ artists: ReviewedArtist[]
 
 /**
  * The home's popular albums (S16c): the most listened saved albums nobody has reviewed yet.
- * Two small reads: the top albums, then which of them have reviews. Never throws.
+ * Two reads: the reviewed albums, then enough of the top ones to leave six. Never throws.
  */
 export async function popularAlbums(): Promise<{ albums: AlbumSummary[]; unavailable: boolean }> {
 	try {
 		const db = backendClients();
 		if (!db) throw new Error('backend not configured');
+		const rated = await read<{ mbid: string }>(db.reader.from('work_ratings').select('mbid').eq('kind', 'album').limit(1000));
 		const top = await read<ItemRow>(
 			items().select(COLUMNS).eq('kind', 'album')
-				.order('listen_count', { ascending: false }).order('mbid').limit(POPULAR_READ)
-		);
-		const mbids = top.rows.map((r) => r.mbid);
-		if (mbids.length === 0) return { albums: [], unavailable: false };
-		const rated = await read<{ mbid: string }>(
-			db.reader.from('work_ratings').select('mbid').eq('kind', 'album').in('mbid', mbids).limit(mbids.length)
+				.order('listen_count', { ascending: false }).order('mbid').limit(popularReadSize(rated.rows.length))
 		);
 		const reviewed = new Set(rated.rows.map((r) => r.mbid));
 		return { albums: pickPopularAlbums(top.rows.map(toAlbum), reviewed), unavailable: false };

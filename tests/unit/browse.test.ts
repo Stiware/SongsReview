@@ -12,6 +12,7 @@ import {
 	createTrackLoader,
 	formatDuration,
 	hasArtistPage,
+	mainArtist,
 	otherSongs,
 	pageInfo,
 	parseAlbumAddress,
@@ -261,4 +262,10 @@ test('addresses with control characters name nothing', () => {
 		assert.equal(hasArtistPage(bad), false);
 	}
 	assert.equal(hasArtistPage('米津玄師'), true);
+});
+
+test('a credit with guests belongs to its main artist, as in the database', () => {
+	assert.equal(mainArtist('Drake feat. The Weeknd'), 'Drake');
+	assert.equal(mainArtist('Uno (ft. Dos)'), 'Uno');
+	assert.equal(mainArtist('Little Feat'), 'Little Feat');
 });

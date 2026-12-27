@@ -1,5 +1,5 @@
 // Review rules shared by the server and the browser (S20a, S20b): the form, its limits and
-// messages, and dates. Pure, with no `$lib`/`$app` imports, so `node --test` can load it.
+// messages. Pure, with no `$lib`/`$app` imports, so `node --test` can load it.
 
 import { hasVisibleText } from './auth.ts';
 import { formatNumber } from './format.ts';

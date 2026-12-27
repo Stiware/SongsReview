@@ -4,12 +4,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as home from '../../src/lib/home.ts';
 
-const { HOME_LATEST, HOME_POPULAR, POPULAR_READ, pickPopularAlbums } = home;
+const { HOME_LATEST, HOME_POPULAR, pickPopularAlbums, popularReadSize } = home;
 
 test('the home shows the latest 4 reviews and 6 popular albums', () => {
 	assert.equal(HOME_LATEST, 4);
 	assert.equal(HOME_POPULAR, 6);
-	assert.ok(POPULAR_READ > HOME_POPULAR);
+	assert.equal(popularReadSize(0), HOME_POPULAR);
+	assert.equal(popularReadSize(40), HOME_POPULAR + 40, 'reviewed albums never leave the row short');
+	assert.equal(popularReadSize(5000), 1000);
 });
 
 test('the review journal, the review of the day and the 5-day rule are gone', () => {

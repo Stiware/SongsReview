@@ -23,8 +23,6 @@ const WORDS = {
 	review: ['reseña', 'reseñas'],
 	song: ['canción', 'canciones'],
 	album: ['álbum', 'álbumes'],
-	artist: ['artista', 'artistas'],
-	listen: ['reproducción', 'reproducciones'],
 	savedAlbum: ['álbum guardado', 'álbumes guardados'],
 	savedArtist: ['artista guardado', 'artistas guardados'],
 	savedSong: ['canción guardada', 'canciones guardadas']
@@ -32,7 +30,7 @@ const WORDS = {
 
 export type Counted = keyof typeof WORDS;
 
-/** "1 reseña", "12.345 reproducciones". */
+/** "1 reseña", "12.345 canciones". */
 export function countText(n: number, what: Counted): string {
 	const [one, many] = WORDS[what];
 	return `${formatNumber(n)} ${n === 1 ? one : many}`;

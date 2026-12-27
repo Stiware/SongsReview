@@ -48,6 +48,11 @@ export function songPath(id: string | number): string {
 	return `/songs/${id}`;
 }
 
+/** "Drake feat. The Weeknd" belongs to Drake; the same rule as `main_artist` in the database. */
+export function mainArtist(credit: string): string {
+	return credit.replace(/\s+\(?(feat\.|ft\.|featuring)\s.*$/i, '');
+}
+
 /** Control characters never belong in an address; Postgres refuses the null one. */
 const CONTROL = /\p{Cc}/u;
 

@@ -50,6 +50,7 @@ test('an average has one decimal, with a comma', () => {
 });
 
 test('counts use the singular only for one', () => {
+	assert.equal(countText(12345, 'song'), '12.345 canciones');
 	assert.equal(countText(1, 'review'), '1 reseña');
 	assert.equal(countText(0, 'review'), '0 reseñas');
 	assert.equal(countText(2, 'review'), '2 reseñas');
@@ -57,9 +58,6 @@ test('counts use the singular only for one', () => {
 	assert.equal(countText(12, 'song'), '12 canciones');
 	assert.equal(countText(1, 'album'), '1 álbum');
 	assert.equal(countText(3, 'album'), '3 álbumes');
-	assert.equal(countText(1, 'artist'), '1 artista');
-	assert.equal(countText(1, 'listen'), '1 reproducción');
-	assert.equal(countText(12345, 'listen'), '12.345 reproducciones');
 	assert.equal(countText(1, 'savedAlbum'), '1 álbum guardado');
 	assert.equal(countText(2, 'savedAlbum'), '2 álbumes guardados');
 	assert.equal(countText(1, 'savedSong'), '1 canción guardada');
