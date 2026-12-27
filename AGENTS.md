@@ -22,9 +22,12 @@
 *   **Type check:** `pnpm run check` (runs `svelte-kit sync` then `svelte-check`)
 *   **Watch type check:** `pnpm run check:watch`
 
+*   **Database access tests:** `pnpm run test:db` (needs `aws amplifygen3 local run`)
+*   **New migration:** `aws amplifygen3 local migration create --description "..."`, write the SQL, then `aws amplifygen3 local migration apply`. Never edit an applied file. Afterwards run `aws amplifygen3 local gen-types --output-file src/db.types.ts`.
+
 ## Architecture
 
-*   **Backend:** Amplify Gen 3 (`amplify.jsonc`, SQL in `migrations/`), not used by the pages yet. All data is still mock data in `src/lib/stores/mockData.ts` (Song, Artist, Album interfaces + arrays). No API calls.
+*   **Backend:** Amplify Gen 3 (`amplify.jsonc`, SQL in `migrations/`), not used by the pages yet. Tables: `profiles`, `admins`, `works`, `reviews`, all with RLS; each migration carries its table's grants and policies. All data is still mock data in `src/lib/stores/mockData.ts` (Song, Artist, Album interfaces + arrays). No API calls.
 *   **Routes:** `/` (home), `/albums`, `/albums/[slug]`, `/artists`, `/artists/[slug]`, `/songs/[id]`, `/auth`, `/upload`
 *   **Components** in `src/lib/components/`: Header, NavigationTabs, SongCard, AlbumCard, ArtistCard
 *   **`$lib`** maps to `src/lib/` (SvelteKit default)
@@ -34,7 +37,7 @@
 *   **Svelte 5 runes mode** is forced for all project files via `vite.config.ts` (`compilerOptions.runes`). Do not use `export let` or `$$props` — use `$props()`, `$state()`, `$derived()`, etc.
 *   **`prepare` script** auto-runs `svelte-kit sync` on `pnpm install`, generating `.svelte-kit/` types.
 *   **`engine-strict=true`** in `.npmrc` — install will fail if Node.js version doesn't satisfy the package's `engines` field.
-*   **No tests, no linter, no formatter** configured.
+*   **No linter, no formatter** configured. The only tests are the database access rules (`tests/db/`).
 *   **CI:** `.github/workflows/deploy.yml` publishes `main` to GitHub Pages. It does not run for `amplify`; do not run it by hand on this branch.
 *   **Secrets:** never commit `.secrets/` or `amplify.local.json` (both ignored by git).
 *   **pnpm:** `packageManager` pins 11.12.0. A global pnpm 11.1.1 fails here with `Cannot use 'in' operator to search for 'integrity'`; update it or run `npx pnpm@11.12.0`.

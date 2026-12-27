@@ -35,3 +35,6 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L5 (open): plan step 6.5 turns off GitHub Pages, which conflicts with S1 (`main` stays the owner's). Ask before phase 6.
 - L6 (independent verification of T1): no blockers. Follow-up for T5: unknown items such as `/songs/99999` show the "not found" message but answer 200; make them answer 404 when the pages get server `load` functions.
 - L7: native review of phase 1 did not run; the tool stopped with `managed_assets_outdated` and needs a sync outside the project (owner's decision).
+- L8 (owner, verbatim): "sí avanza" (authorizes phase 2; pushing, GitHub Pages and the review sync stay undecided).
+- L9 (phase 2 evidence): `pnpm run test:db` failed 11/11 before the migration and passes 11/11 after it. With the update and delete policies of `reviews` opened on purpose, the matching tests failed; the policies were then restored and compared equal. `db lint` reports nothing; `check` and `build` pass.
+- L10 (choices beyond the plan): review text 1 to 2000 characters, display name 1 to 50; users' rows are deleted with their account; a trigger sets `updated_at`, so clients cannot forge it; `slug` is not unique, so two works can share one and phase 5 must resolve that in `/albums/[slug]`.
