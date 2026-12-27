@@ -101,6 +101,24 @@ export type Database = {
         }
         Relationships: []
       }
+      lookup_counts: {
+        Row: {
+          lookups: number
+          minute: string
+          visitor: string
+        }
+        Insert: {
+          lookups: number
+          minute: string
+          visitor: string
+        }
+        Update: {
+          lookups?: number
+          minute?: string
+          visitor?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -315,6 +333,10 @@ export type Database = {
       }
       search_normalize: { Args: { value: string }; Returns: string }
       slugify: { Args: { value: string }; Returns: string }
+      start_lookup: {
+        Args: { max_lookups: number; visitor_hash: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

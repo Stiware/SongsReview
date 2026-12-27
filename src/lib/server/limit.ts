@@ -1,6 +1,7 @@
 // How many MusicBrainz lookups one visitor may start (S24). MusicBrainz answers one request per
-// second for the whole site, so one visitor must not keep the queue full. Kept in memory: each
-// server process counts on its own. Pure, so `node --test` can load it.
+// second for the whole site, so one visitor must not keep the queue full. The count lives in the
+// database (`start_lookup`), shared by every copy of the server; the one in memory here is for
+// when the database does not answer. Pure, so `node --test` can load it.
 
 export interface LimiterDeps {
 	max: number;

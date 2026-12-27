@@ -59,7 +59,7 @@ export interface SearchOptions {
 	/** Most items taken from each source; at most 25. */
 	limit?: number;
 	/** Asked right before MusicBrainz: whether this visitor may start one more lookup (S24). */
-	allow?: () => boolean;
+	allow?: () => boolean | Promise<boolean>;
 }
 
 export type MusicSearchOutcome =
@@ -140,7 +140,7 @@ export function createSearch(deps: SearchDeps) {
 		const limit = Math.min(Math.max(Math.trunc(options.limit ?? RESULT_LIMIT), 1), RESULT_LIMIT);
 
 		const lookup = async () =>
-			options.allow?.() === false
+			(await options.allow?.()) === false
 				? ({ ok: false, status: 429, message: LIMITED } as const)
 				: catalog.search(query, kind);
 

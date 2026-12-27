@@ -5,7 +5,7 @@ import type { PageServerLoad } from './$types';
 
 const LIMIT = 12;
 
-function search(q: string, kind: 'song' | 'album', more: boolean, allow: () => boolean): Promise<MusicSearchOutcome> {
+function search(q: string, kind: 'song' | 'album', more: boolean, allow: () => Promise<boolean>): Promise<MusicSearchOutcome> {
 	return searchMusic(q, kind, { more, limit: LIMIT, allow });
 }
 

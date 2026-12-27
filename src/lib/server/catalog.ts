@@ -7,6 +7,7 @@
 // AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY are read at runtime; without them
 // the database is skipped and search works through MusicBrainz alone (S14c).
 
+import { createHash } from 'node:crypto';
 import type { RequestEvent } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { createClient } from '@aws-amplifygen3/backend-client-js';
@@ -101,17 +102,29 @@ export function musicbrainzGet(
 }
 
 /** 20 lookups a minute: ten full searches (songs and albums), or twenty new albums. */
-const lookups = createLimiter({ max: 20, windowMs: 60_000 });
+const MAX_LOOKUPS = 20;
+const inMemory = createLimiter({ max: MAX_LOOKUPS, windowMs: 60_000 });
 
 /** Whether the visitor of this request may start one more MusicBrainz lookup (S24); counts it. */
-export function mayLookUp(event: Pick<RequestEvent, 'locals' | 'request' | 'getClientAddress'>): boolean {
-	return lookups.allow(
-		visitorKey({
-			userId: event.locals.user?.id ?? null,
-			headers: event.request.headers,
-			address: () => event.getClientAddress()
-		})
-	);
+export async function mayLookUp(event: Pick<RequestEvent, 'locals' | 'request' | 'getClientAddress'>): Promise<boolean> {
+	const visitor = visitorKey({
+		userId: event.locals.user?.id ?? null,
+		headers: event.request.headers,
+		address: () => event.getClientAddress()
+	});
+	try {
+		const db = backendClients();
+		if (!db) return inMemory.allow(visitor);
+		const visitor_hash = createHash('sha256').update(visitor).digest('hex');
+		const { data, error } = await db.writer
+			.rpc('start_lookup', { visitor_hash, max_lookups: MAX_LOOKUPS })
+			.abortSignal(AbortSignal.timeout(1500));
+		if (error) throw new Error(error.message);
+		return data !== false;
+	} catch (cause) {
+		console.error('limit: not counted in the database', String((cause as Error)?.message ?? cause).slice(0, 200));
+		return inMemory.allow(visitor);
+	}
 }
 
 export function searchMusic(q: unknown, kind: unknown, options?: SearchOptions): Promise<MusicSearchOutcome> {
