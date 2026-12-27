@@ -38,6 +38,13 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
   - S15c: A starting catalog that does not expire: ListenBrainz's 1000 most listened albums and 1000 songs, plus the best-known songs and albums of those albums' artists. It is a generated SQL file, safe to run again, under 5 MB.
   - S15d: "thriller" gives Michael Jackson first for both songs and albums, "yesterday" gives The Beatles, "blinding lights" gives The Weeknd, all without calling MusicBrainz.
 
+- S16: "me gustan el 2 y el 3 implementa ambos, si el usuario ya tiene una reseña que le muestre el 3. si no ha hecho reseñas aun o en un lapso de 5 días que muestre el 2":
+  - S16a: The home shows `design/home-light/03-review-journal.html` when the signed-in user wrote a review in the last 5 days (exactly 5 days counts), and `design/home-light/02-search-first.html` otherwise: signed out, no reviews, or the last one is older. The server decides, so the page does not change after loading.
+  - S16b: Until T3 there is no session, so everyone gets "search first". In development only, `/?home=journal` and `/?home=search` preview each one; the built app ignores it.
+  - S16c: Search first: results from our database appear while typing (`/api/search?saved=1`, songs and albums, after a short pause, from 2 characters), never calling MusicBrainz. Keyboard and screen reader friendly; Enter opens `/search?q=`, which also works without JavaScript. "Search more on MusicBrainz" opens the full search.
+  - S16d: Both use the real covers, work in dark mode and on phones, and use only tokens from `design/system.md`. The header becomes the single bar of the designs on every page, keeping the theme button; on search first it has no second search box.
+  - S16e: Until T5 the reviews shown are sample data.
+
 ## Tasks
 
 - [x] T1: Phase 1, base (S1-S6) | inline | commit: e90b42c
@@ -45,6 +52,7 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - [x] T2b: Key works by MusicBrainz id (S7, S9) | inline | commit: 795e56a
 - [x] T2c: MusicBrainz search, real covers and listening links (S5, S12, S13) | worker | commit: 3fc67e2
 - [ ] T2d: Search our database first, with a saved catalog (S7, S14, S15) | worker | commit: pending
+- [ ] T2e: Two home pages chosen by recent activity (S16) | worker | commit: pending
 - [ ] T3: Phase 3, Google sign-in (S8) | commit: pending
 - [ ] T4: Phase 4, catalog (S9) | commit: pending
 - [ ] T5: Phase 5, connect the frontend (S5, S10) | commit: pending
@@ -74,3 +82,4 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L20 (owner, verbatim): "lo que quiero mejorar actualmente es la busqueda, es el punto debil de la aplicación y es lo que mucha gente hará ¿el buscador puede partir de las canciones reseñadas? es decir buscar primero en lo que ya existe y si no pues pasar a buscar por api? tambien considero que se guarden almenos unos cuantos albums, no sé si amplify cobra por transaccion ya que pensé en guardarlos temporalmente en la base de datos para optimizar tambien la busqueda". Settles L19: no S3 and no dump; the starting catalog comes from ListenBrainz's public statistics.
 - L21 (owner, verbatim): "de momento puedes ir organizando el modo claro? o lo que consideres de diseño". Relaxes S5 for visual improvements. Done in 32cc921: readable text colors, dark mode violet, forms that no longer overflow their card, focus ring, reduced motion.
 - L22 (design): `design/home-light/` holds three home directions in light mode: `01-refined-list.html`, `02-search-first.html`, `03-review-journal.html`. Waiting for the owner to choose one. `design/system.md` records the tokens.
+- L23 (owner, verbatim): "me gustan el 2 y el 3 implementa ambos, si el usuario ya tiene una reseña que le muestre el 3. si no ha hecho reseñas aun o en un lapso de 5 días que muestre el 2". Chosen artboards: `02-search-first.html` and `03-review-journal.html`; `01-refined-list.html` stays as an alternative. T3 must pass the session and T5 the user's latest review date and real reviews (S16a, S16e).
