@@ -23,6 +23,7 @@
 *   **Watch type check:** `pnpm run check:watch`
 
 *   **Database access tests:** `pnpm run test:db` (needs `aws amplifygen3 local run`; tests delete only the rows they create, the seeded catalog stays)
+*   **Built server test:** `pnpm run test:build` (after `pnpm run build`, with the local stack running): writes a review through the server as Amplify runs it. Run it before every deployment; development does not bundle the server.
 *   **Unit tests:** `pnpm run test:unit` (database-first search, MusicBrainz search rules, listening links, sign-in rules and session reads, review rules, Spanish formats, home and ranking rules; stubbed fetch, clock and sleep, no network)
 *   **Starting catalog:** `node scripts/build-catalog.ts [--artists 150]` writes `seeds/catalog.sql` from ListenBrainz statistics (set `CATALOG_CACHE_DIR` to a scratch directory to reuse answers; about 20 minutes uncached). Load it with `aws amplifygen3 local backend seed --file seeds/catalog.sql`; it is safe to run again. `deploy` never runs seeds: each cloud environment needs it loaded once with `aws amplifygen3 backend seed --env <env> --file seeds/catalog.sql`.
 *   **New migration:** `aws amplifygen3 local migration create --description "..."`, write the SQL, then `aws amplifygen3 local migration apply`. Never edit an applied file. Afterwards run `aws amplifygen3 local gen-types --output-file src/db.types.ts`.
