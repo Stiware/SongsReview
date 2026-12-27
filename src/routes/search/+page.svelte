@@ -1,9 +1,12 @@
 <script lang="ts">
   import { page } from "$app/state";
   import SearchResultCard from "$lib/components/SearchResultCard.svelte";
-  import type { SearchOutcome } from "$lib/server/musicbrainz";
+  import type { MusicSearchOutcome } from "$lib/server/search";
 
   let { data } = $props();
+
+  // Same query with `more=1`: the full MusicBrainz search, added to what we have (S14b).
+  const moreHref = $derived(`${page.url.pathname}?${new URLSearchParams({ q: data.q, more: "1" })}`);
 
   const sections = [
     { id: "songs", label: "Songs", grid: false },
@@ -15,13 +18,18 @@
   <title>{data.q ? `${data.q} - Search` : "Search"} - SongReview</title>
 </svelte:head>
 
-{#snippet outcome(out: SearchOutcome, label: string, grid: boolean)}
+{#snippet outcome(out: MusicSearchOutcome, label: string, grid: boolean)}
   {#if out.ok && out.items.length > 0}
     <div class={grid ? "album-grid" : "song-list"}>
       {#each out.items as item (item.mbid)}
         <SearchResultCard {item} />
       {/each}
     </div>
+    {#if out.warning}
+      <p class="more" role="status">Showing saved results only. {out.warning} <a href={moreHref} data-sveltekit-reload>Try again</a></p>
+    {:else if out.source === "database"}
+      <p class="more"><a href={moreHref}>Search more on MusicBrainz</a></p>
+    {/if}
   {:else if out.ok}
     <p class="notice" role="status">
       No {label.toLowerCase()} found for “{data.q}”. Try adding the artist's name, for example “yesterday beatles”.
@@ -122,8 +130,17 @@
   }
 
   .notice.error {
-    border-color: #dc2626;
+    border-color: var(--danger);
     color: var(--text-primary);
+  }
+
+  .more {
+    margin: 12px 0 0;
+    font-size: 0.9rem;
+  }
+
+  .more a {
+    color: var(--primary-light);
   }
 
   .notice a {

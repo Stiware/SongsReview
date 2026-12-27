@@ -20,6 +20,9 @@ importers:
       '@aws-amplifygen3/postgrest-js':
         specifier: ^1.0.0
         version: 1.0.0
+      '@aws-sdk/credential-providers':
+        specifier: ^3.1197.0
+        version: 3.1197.0
     devDependencies:
       '@aws-amplifygen3/adapter-sveltekit':
         specifier: ^1.0.1

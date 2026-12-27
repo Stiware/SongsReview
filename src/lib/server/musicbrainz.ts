@@ -28,6 +28,11 @@ export interface CatalogDeps {
 	/** Total time for one MusicBrainz request, queue and retries included. */
 	budgetMs?: number;
 	cacheMax?: number;
+	/**
+	 * Called with every fresh MusicBrainz answer (not with cache hits) and each item's
+	 * ListenBrainz listen count (0 when unknown). Errors it throws are ignored.
+	 */
+	onResults?: (kind: SearchKind, results: { item: SearchItem; listenCount: number }[]) => void;
 }
 
 export const USER_AGENT = 'SongReview/0.1 (https://github.com/Stiware/SongsReview)';
@@ -167,7 +172,7 @@ function toCandidate(raw: unknown, kind: SearchKind): Candidate | null {
 	return { item, releases: list(raw.releases).filter(isObject), artists: artistIds(raw['artist-credit']) };
 }
 
-function mergeKey(item: SearchItem): string {
+export function mergeKey(item: SearchItem): string {
 	return `${item.title.trim().toLowerCase()}\u0000${item.artist.trim().toLowerCase()}`;
 }
 
@@ -235,10 +240,22 @@ export function createCatalog(deps: CatalogDeps = {}) {
 		return turn;
 	}
 
-	async function musicbrainz(kind: SearchKind, query: string): Promise<{ ok: true; body: Raw } | typeof BUSY | typeof UPSTREAM> {
-		const url = new URL(kind === 'song' ? 'recording' : 'release-group', MUSICBRAINZ);
-		url.searchParams.set('query', buildQuery(query, kind));
-		url.searchParams.set('limit', '100');
+	function musicbrainz(kind: SearchKind, query: string) {
+		return get(kind === 'song' ? 'recording' : 'release-group', { query: buildQuery(query, kind), limit: '100' });
+	}
+
+	/**
+	 * Any MusicBrainz web service GET (`path` relative to /ws/2/, JSON) through this
+	 * catalog's queue: same User-Agent, one request per second, 503 retries and budget.
+	 */
+	async function get(
+		path: string,
+		params: Record<string, string> = {}
+	): Promise<{ ok: true; body: Raw } | typeof BUSY | typeof UPSTREAM> {
+		const url = new URL(path, MUSICBRAINZ);
+		// Only the MusicBrainz web service: a path such as `//host/` or `../` is refused.
+		if (url.origin !== new URL(MUSICBRAINZ).origin || !url.pathname.startsWith('/ws/2/')) return UPSTREAM;
+		for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
 		url.searchParams.set('fmt', 'json');
 		const deadline = now() + budgetMs;
 		for (;;) {
@@ -313,8 +330,9 @@ export function createCatalog(deps: CatalogDeps = {}) {
 			.filter((c): c is Candidate => c !== null);
 
 		let ranked = true;
+		let counts: Map<string, number> | null = null;
 		if (candidates.length > 0) {
-			const counts = await listenCounts(
+			counts = await listenCounts(
 				kind,
 				candidates.map((c) => c.item.mbid)
 			);
@@ -323,6 +341,16 @@ export function createCatalog(deps: CatalogDeps = {}) {
 			else ranked = false;
 		}
 		const items = merge(candidates).slice(0, RESULT_LIMIT);
+		if (deps.onResults && items.length > 0) {
+			try {
+				deps.onResults(
+					kind,
+					items.map((item) => ({ item, listenCount: counts?.get(item.mbid) ?? 0 }))
+				);
+			} catch {
+				// Saving results never breaks the answer (S15b).
+			}
+		}
 
 		// An unranked answer is not cached, so the next search can rank it.
 		if (ranked) {
@@ -332,12 +360,8 @@ export function createCatalog(deps: CatalogDeps = {}) {
 		return { ok: true, status: 200, items };
 	}
 
-	return { search };
+	return { search, get };
 }
 
-/** The process-wide catalog: one queue and one cache shared by the API and the pages. */
-const catalog = createCatalog();
-
-export function searchCatalog(q: unknown, kind: unknown): Promise<SearchOutcome> {
-	return catalog.search(q, kind);
-}
+// The process-wide instance (one queue, one cache) lives in `catalog.ts`, behind the
+// database-first search of `search.ts`.
