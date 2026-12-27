@@ -70,6 +70,15 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
   - S19e: Results found while ListenBrainz is down are not saved with zero listens.
   - S19f: Profile names are limited to 50 characters counting spaces, and names or reviews made only of blank characters of any kind are refused by the database.
 
+- S20 (S9 and S10 in detail; plan sections 2 and 4, phases 4 and 5): writing and reading reviews.
+  - S20a: "con sesión se crean reseñas; cada quien edita o borra las suyas; un admin puede moderar [...] Se reseñan canciones y álbumes (calificación 1 a 5 y texto). Una reseña por usuario y obra." The song and album pages have the form: 1 to 5 stars and up to 2000 characters. With a review already written, the page shows it first with "Edit" and "Delete" (asks to confirm). An admin sees "Delete" on every review.
+  - S20b: Forms are SvelteKit form actions that also work without JavaScript. Errors keep what was typed. Signed out, the page offers "Sign in to write a review" and returns to it.
+  - S20c: The visitor sends only which song or album it is, never its data. The server takes title, artist and cover from what it already saved from MusicBrainz, and saves the `works` row once, with the privileged writer. The review itself is written, edited and deleted with the user's own token, so row level security decides.
+  - S20d: Song and album pages show all reviews, newest first, with author, stars, date and text, plus the average and the count. A reviewed item keeps its page after its catalog row expires.
+  - S20e: Both homes use real reviews: "Just reviewed" and the journal, newest first; review of the day follows its rule. With no reviews yet, they invite people to write the first one. All sample songs and reviews are removed.
+  - S20f: `/upload` is removed: it uploaded audio, which the plan does not include, and reviewing starts from the search. Its address goes to the home.
+  - S20g: Averages come from a view with `security_invoker = true`.
+
 ## Tasks
 
 - [x] T1: Phase 1, base (S1-S6) | inline | commit: e90b42c
@@ -80,9 +89,8 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - [x] T2e: Two home pages chosen by recent activity (S16) | worker | commit: b6dcd94
 - [x] T2f: Real artists and albums (S17), after T2d | worker | commit: 5130b6b
 - [x] T2g: Review follow-ups (S19) | commit: 978823c
-- [ ] T3: Phase 3, Google sign-in (S8, S18) | commit: b89abee, waiting for a real Google sign-in
-- [ ] T4: Phase 4, catalog (S9) | commit: pending
-- [ ] T5: Phase 5, connect the frontend (S5, S10) | commit: pending
+- [x] T3: Phase 3, Google sign-in (S8, S18) | worker | commit: b89abee, 189a676, 094dbd5
+- [ ] T4: Phases 4 and 5, write and read reviews (S9, S10, S20) | worker | commit: pending
 - [ ] T6: Phase 6, deployment (S3, S11) | commit: pending
 
 ## Log
@@ -126,3 +134,4 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L37: signed-in pages answer `cache-control: private, no-store`, so no shared cache keeps a user's name. S19f also refuses invisible characters.
 - L38 (native review of T2g and T3): approved. Fixed from its notes: invisible names fall back to "Listener", a failed profile insert is logged and paused 30 seconds, the Google button works again after going back, and "Sign in to write a review" returns to the song without JavaScript. Left open: auth server failures are not logged yet, and no automated test covers the `private, no-store` header.
 - L39 (independent verification of T3 and T2g): all specs met except S19f, which still accepted text made only of variation selectors, tags and a few other invisible characters. Fixed with one rule, `has_visible_text`, built from Unicode's Default_Ignorable_Code_Point, in the database and the app; 34 database tests. Only a deployment can prove password sign-in is off there, and token mode.
+- L40 (owner, verbatim): "continua", after the sign-in was ready to try. The local database has one real user with a profile, so a complete Google sign-in worked; sign-out with that account is not confirmed. T4 now joins phases 4 and 5. Pushing after each part is still unanswered.
