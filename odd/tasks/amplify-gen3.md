@@ -107,7 +107,7 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - [x] T3: Phase 3, Google sign-in (S8, S18) | worker | commit: b89abee, 189a676, 094dbd5
 - [x] T4: Phases 4 and 5, write and read reviews (S9, S10, S20) | worker | commit: 95448c0
 - [x] T5: One home, everything in Spanish and two rankings (S16, S21, S22, S23) | worker | commit: e0322db
-- [ ] T6: Phase 6, deployment (S3, S11) | commit: pending
+- [x] T6: Phase 6, deployment (S3, S11) | deployments: preview, production kunrh5bcyd
 
 ## Log
 
@@ -171,3 +171,4 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L58 (native review of the deployment fixes): approved. Left open: the limit counts by calendar minute, so 40 lookups can fit around the change of minute; the visitor hash has no secret, so an IPv4 address could be guessed from it during the minute or so it exists; compressed IPv6 addresses are not expanded.
 - L59 (independent verification of the preview): every check passed, no blockers. Still needs a real Google sign-in on the preview: the round trip, the first profile, a review of a new song, and edit and delete.
 - L60 (owner, verbatim): "ok todo funciona correctamente", after being asked to sign in, write, edit and reload on the preview. Preview approved.
+- L61 (owner, verbatim): "Lo conectamos otro día, despliega en producción" and "procede, no queda mucha cuota así que minimiza las pruebas ya que vimos que todo esta correcto en la preview". Production is live at https://songreview.amplify.app (backend https://songreview.backend.amplify.app) with the catalog loaded. Checked briefly: pages, saving, password sign-up refused, anonymous writes refused. Pending: the owner's sign-in there, his row in `admins`, and connecting GitHub (preview tracks `amplify`, production none, never `main`).
