@@ -55,6 +55,21 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
   - S17f: The sample artists and albums are removed. Sample songs and reviews stay only for the home until T5. If the database fails, the pages say so and answer 503.
   - S17g: Listening links stay on songs and albums (S13).
 
+- S18 (S8 in detail, "Solo Google"):
+  - S18a: `/auth` offers only "Continue with Google". It returns the visitor to the page they came from (addresses of this site only), says clearly when sign-in fails, is cancelled or is not configured, and sends signed-in users away.
+  - S18b: The session is known by the server on every page load, in the local stack (cookie mode) and deployed (token mode, session kept in a cookie), so pages do not change after loading. The header shows the user's name or initial and a "Sign out" button instead of "Sign in".
+  - S18c: On the first sign-in a `profiles` row is created with the Google name, trimmed to 50 characters, or "Listener" when there is none. Later sign-ins do not overwrite it.
+  - S18d: The home uses the signed-in user's latest review date (S16a).
+  - S18e: Email and password stay enabled only in the local stack, because the access tests need them; deployed environments accept only Google.
+  - S18f: The client secret is only a `${env:GOOGLE_CLIENT_SECRET}` reference. The Google block enters `amplify.jsonc` when the owner has a client id, since `local run` does not start with a missing secret.
+- S19 (non-blocking findings of the native review worth fixing):
+  - S19a: While typing on the home, a highlighted result from the previous text is never opened by Enter; moving the pointer does not change what Enter does; the "Search more" link works in Safari.
+  - S19b: `Cover` shows a new image after a previous one failed.
+  - S19c: An album page also lists saved songs that are not in its track list, under "Also saved".
+  - S19d: A song found in several albums always shows the same one, preferring an album that is visible.
+  - S19e: Results found while ListenBrainz is down are not saved with zero listens.
+  - S19f: Profile names are limited to 50 characters counting spaces, and names or reviews made only of blank characters of any kind are refused by the database.
+
 ## Tasks
 
 - [x] T1: Phase 1, base (S1-S6) | inline | commit: e90b42c
@@ -64,7 +79,8 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - [x] T2d: Search our database first, with a saved catalog (S7, S14, S15) | worker | commit: 019c759
 - [x] T2e: Two home pages chosen by recent activity (S16) | worker | commit: b6dcd94
 - [x] T2f: Real artists and albums (S17), after T2d | worker | commit: 5130b6b
-- [ ] T3: Phase 3, Google sign-in (S8) | commit: pending
+- [ ] T2g: Review follow-ups (S19) | commit: pending
+- [ ] T3: Phase 3, Google sign-in (S8, S18) | commit: pending
 - [ ] T4: Phase 4, catalog (S9) | commit: pending
 - [ ] T5: Phase 5, connect the frontend (S5, S10) | commit: pending
 - [ ] T6: Phase 6, deployment (S3, S11) | commit: pending
@@ -104,3 +120,5 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L31: an alert program for the owner's other Linux user was tried and removed at the owner's request. Questions go in the chat.
 - L32 (native review, asked for by the owner before pushing): the whole branch exceeded the reviewer's size limit, so its final code was reviewed in four slices (database; search server; browsing pages; home, styles and adapter). All approved. One correction: "Try again" on an album only worked on the first click. Left out of the review: documents, designs, the generated types, the lock file, the seed and `scripts/build-catalog.ts`.
 - L33 (owner's choices): sign-in with Google only; Spotify later. Reviewers use the owner's own model.
+- L34 (owner, verbatim): "ok sube la rama a github y comienza con el login de google". The push failed: this Linux user has no GitHub credentials; the owner has to sign in.
+- L35 (review findings left open): names made only of symbols, such as the band "!!!", have no artist page; an album list saved again with fewer tracks would keep the old last ones (each album is saved once today); a visitor can fill the shared MusicBrainz queue, so a per-visitor limit or a session is needed before deploying.
