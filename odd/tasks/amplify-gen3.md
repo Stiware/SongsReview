@@ -92,6 +92,8 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
   - S23b: On phones and narrow windows they stack, track list first, and the album's card has a button that goes to the reviews: "Escribe una reseña", or "Ver tu reseña" when there is one, next to the average and the count.
   - S23c: The song page stays in one column, since nothing comes between the song and its reviews.
 
+- S24 (parent, needed before publishing, see L35): one visitor starts at most 20 MusicBrainz lookups a minute (searches and album track lists). Past that, saved results stay with a notice, or the answer is 429 with a clear message. Searches answered by our database never count. A visitor is their account or the address our own proxy saw.
+
 ## Tasks
 
 - [x] T1: Phase 1, base (S1-S6) | inline | commit: e90b42c
@@ -158,3 +160,5 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L47 (owner, verbatim): "creo que al reseñar un album no debería aparecer abajo ya que se pierden, ponlas a la derecha".
 - L48 (T5 evidence): 146 unit and 43 database tests, `check` and `build` pass. Pages seen in a browser at 1440, 768 and 390 px, light and dark, with the owner's real reviews. The home has one version for everyone. `src/error.html` replaces the framework's English fallback page.
 - L49 (native review of T5): approved. Fixed from its notes: "Álbumes populares" always finds six unreviewed albums, and an artist's page keeps what was reviewed after its catalog rows expire. Left open: the home waits for the popular albums, and equal review counts are not tested for artists.
+- L50 (independent verification of T5): met, except that listen counts still travelled in the page data (S22a). Fixed: they stay on the server.
+- L51 (owner, verbatim): "si, publica en amplify". Authorizes the preview environment; production still needs its own yes. The account already had two apps not made here, `songsreview` (us-east-2, with a backend) and `frontend` (us-east-1): left untouched. App `songreview` created in us-east-2 with a backend; nothing deployed yet. It uses the second and last backend of the Basic plan.

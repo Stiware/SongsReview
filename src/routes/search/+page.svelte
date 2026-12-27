@@ -34,7 +34,7 @@
     <p class="notice" role="status">
       {none} para «{data.q}». Prueba a añadir el nombre del artista, por ejemplo «yesterday beatles».
     </p>
-  {:else if out.status === 503}
+  {:else if out.status === 503 || out.status === 429}
     <p class="notice error" role="alert">
       {label}: {out.message}
       <a href={page.url.pathname + page.url.search} data-sveltekit-reload>Reintentar</a>

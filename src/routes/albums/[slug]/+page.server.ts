@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { base } from '$app/paths';
 import type { TrackState } from '$lib/browse';
 import { fetchTracks, findAlbum, getAlbum, knownTracks } from '$lib/browse.server';
+import { mayLookUp } from '$lib/server/catalog';
 import { deleteReview, reviewsOf, writeReview } from '$lib/reviews.server';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -11,7 +12,8 @@ import type { Actions, PageServerLoad } from './$types';
 // MusicBrainz lookup; a full page load answers at once with the saved songs ("pending")
 // and the page then asks for the list (`invalidate('app:album-tracks')`), or, without
 // JavaScript, through the `?tracks=1` link, which waits for it.
-export const load: PageServerLoad = async ({ params, url, isDataRequest, depends, locals }) => {
+export const load: PageServerLoad = async (event) => {
+	const { params, url, isDataRequest, depends, locals } = event;
 	depends('app:album-tracks');
 	const found = await getAlbum(params.slug);
 	if (!found) error(404, 'Álbum no encontrado');
@@ -20,10 +22,12 @@ export const load: PageServerLoad = async ({ params, url, isDataRequest, depends
 	const { album, songs, tracks: saved } = found;
 	const reviews = reviewsOf('album', album.mbid, locals);
 	let tracks: TrackState | Promise<TrackState>;
+	const known = knownTracks(album.mbid);
+	const asks = isDataRequest || url.searchParams.has('tracks');
 	if (saved.length > 0) tracks = { status: 'ok', tracks: saved };
-	else if (isDataRequest) tracks = fetchTracks(album.mbid);
-	else if (url.searchParams.has('tracks')) tracks = await fetchTracks(album.mbid);
-	else tracks = knownTracks(album.mbid) ?? { status: 'pending' };
+	else if (known || !asks) tracks = known ?? { status: 'pending' };
+	else if (!mayLookUp(event)) tracks = { status: 'unavailable' };
+	else tracks = isDataRequest ? fetchTracks(album.mbid) : await fetchTracks(album.mbid);
 
 	return { album, songs, tracks, reviews: await reviews };
 };

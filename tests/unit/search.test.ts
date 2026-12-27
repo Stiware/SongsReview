@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { MESSAGES, USER_AGENT, type SearchKind } from '../../src/lib/server/musicbrainz.ts';
 import {
 	DB_TIMEOUT_MS,
+	LIMITED,
 	SAVED_UNAVAILABLE,
 	createSearch,
 	type SavedItem,
@@ -337,4 +338,23 @@ test('more=1 keeps the saved results when MusicBrainz fails', async () => {
 	assert.deepEqual(await none.search.search('dangerous', 'album', { more: true }), {
 		ok: false, status: 502, message: MESSAGES.upstream
 	});
+});
+
+test('past the visitor limit MusicBrainz is not called: saved results stay, otherwise 429', async () => {
+	const saved = [album('a', 'Dangerous', 'Michael Jackson')];
+	const refuse = () => false;
+	const some = world({ find: async () => saved });
+	assert.deepEqual(await some.search.search('dangerous', 'album', { more: true, allow: refuse }), {
+		ok: true, status: 200, items: saved, source: 'database', warning: LIMITED
+	});
+	const none = world({ find: async () => [] });
+	assert.deepEqual(await none.search.search('dangerous', 'album', { allow: refuse }), { ok: false, status: 429, message: LIMITED });
+	assert.equal(some.mbCalls.length + none.mbCalls.length, 0);
+});
+
+test('a search answered by our database does not use up the visitor limit', async () => {
+	let asked = 0;
+	const w = world({ find: async () => [album('a', 'Dangerous', 'Michael Jackson')] });
+	await w.search.search('dangerous', 'album', { allow: () => (asked++, true) });
+	assert.equal(asked, 0);
 });

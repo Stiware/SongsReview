@@ -7,10 +7,12 @@
 // AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY are read at runtime; without them
 // the database is skipped and search works through MusicBrainz alone (S14c).
 
+import type { RequestEvent } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { createClient } from '@aws-amplifygen3/backend-client-js';
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers';
 import type { Database } from '../../db.types';
+import { createLimiter, visitorKey } from './limit';
 import type { SearchKind } from './musicbrainz';
 import { createSearch, type MusicSearchOutcome, type SearchOptions, type SearchResult, type SearchStore } from './search';
 
@@ -93,6 +95,20 @@ export function musicbrainzGet(
 	params: Record<string, string>
 ): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; status: 502 | 503; message: string }> {
 	return music.musicbrainzGet(path, params);
+}
+
+/** 20 lookups a minute: ten full searches (songs and albums), or twenty new albums. */
+const lookups = createLimiter({ max: 20, windowMs: 60_000 });
+
+/** Whether the visitor of this request may start one more MusicBrainz lookup (S24); counts it. */
+export function mayLookUp(event: Pick<RequestEvent, 'locals' | 'request' | 'getClientAddress'>): boolean {
+	return lookups.allow(
+		visitorKey({
+			userId: event.locals.user?.id ?? null,
+			headers: event.request.headers,
+			address: event.getClientAddress()
+		})
+	);
 }
 
 export function searchMusic(q: unknown, kind: unknown, options?: SearchOptions): Promise<MusicSearchOutcome> {

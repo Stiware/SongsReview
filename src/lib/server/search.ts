@@ -19,6 +19,7 @@ import {
 
 export const DB_TIMEOUT_MS = 3000;
 export const SAVED_UNAVAILABLE = 'Los resultados guardados no están disponibles en este momento. Inténtalo de nuevo en unos segundos.';
+export const LIMITED = 'Has hecho muchas búsquedas seguidas en MusicBrainz. Espera un minuto y vuelve a intentarlo.';
 
 /** A search item with its reviews: 0 and `null` when it has none. */
 export interface SearchResult extends SearchItem {
@@ -51,6 +52,8 @@ export interface SearchOptions {
 	saved?: boolean;
 	/** Most items taken from each source; at most 25. */
 	limit?: number;
+	/** Asked right before MusicBrainz: whether this visitor may start one more lookup (S24). */
+	allow?: () => boolean;
 }
 
 export type MusicSearchOutcome =
@@ -62,7 +65,7 @@ export type MusicSearchOutcome =
 			/** Why MusicBrainz added nothing: the items are only the saved ones. */
 			warning?: string;
 	  }
-	| { ok: false; status: 400 | 502 | 503; message: string };
+	| { ok: false; status: 400 | 429 | 502 | 503; message: string };
 
 /** Keeps the first item of each MBID and of each title and artist pair. */
 function unique<T extends SearchItem>(items: T[]): T[] {
@@ -123,6 +126,11 @@ export function createSearch(deps: SearchDeps) {
 		if (!isSearchKind(kind)) return { ok: false, status: 400, message: MESSAGES.kind };
 		const limit = Math.min(Math.max(Math.trunc(options.limit ?? RESULT_LIMIT), 1), RESULT_LIMIT);
 
+		const lookup = async () =>
+			options.allow?.() === false
+				? ({ ok: false, status: 429, message: LIMITED } as const)
+				: catalog.search(query, kind);
+
 		if (options.saved) {
 			const local = await fromDatabase(query, kind, limit);
 			return local
@@ -133,13 +141,13 @@ export function createSearch(deps: SearchDeps) {
 		if (!options.more) {
 			const local = await fromDatabase(query, kind, limit);
 			if (local && local.length > 0) return { ok: true, status: 200, items: local, source: 'database' };
-			const remote = await catalog.search(query, kind);
+			const remote = await lookup();
 			return remote.ok
 				? { ok: true, status: 200, items: remote.items.slice(0, limit).map(unreviewed), source: 'musicbrainz' }
 				: remote;
 		}
 
-		const [local, remote] = await Promise.all([fromDatabase(query, kind, limit), catalog.search(query, kind)]);
+		const [local, remote] = await Promise.all([fromDatabase(query, kind, limit), lookup()]);
 		const known = local ?? [];
 		if (!remote.ok) {
 			// Saved results are still good when MusicBrainz is busy.

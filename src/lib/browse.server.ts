@@ -43,7 +43,6 @@ export interface AlbumSummary {
 	artist: string;
 	artistSlug: string;
 	coverUrl: string | null;
-	listenCount: number;
 	href: string;
 }
 
@@ -63,7 +62,6 @@ export interface ArtistSummary {
 	name: string;
 	albumCount: number;
 	songCount: number;
-	listenCount: number;
 	coverUrl: string | null;
 	photo: ArtistPhoto | null;
 	href: string;
@@ -135,7 +133,6 @@ function toAlbum(row: ItemRow): AlbumSummary {
 		artist: row.artist,
 		artistSlug: row.artist_slug,
 		coverUrl: row.cover_url ?? null,
-		listenCount: Number(row.listen_count) || 0,
 		href: albumPath(row.slug, row.mbid)
 	};
 }
@@ -159,7 +156,6 @@ function toArtist(row: ArtistRow): ArtistSummary {
 		name: row.name,
 		albumCount: Number(row.album_count) || 0,
 		songCount: Number(row.song_count) || 0,
-		listenCount: Number(row.listen_count) || 0,
 		coverUrl: row.cover_url ?? null,
 		photo: artistPhoto(row.slug),
 		href: artistPath(row.slug)
@@ -239,7 +235,6 @@ export async function getArtist(slug: string) {
 		...(artist ?? {
 			slug,
 			name: mainArtist(first.artist),
-			listenCount: 0,
 			coverUrl: first.coverUrl,
 			photo: artistPhoto(slug),
 			href: artistPath(slug)
@@ -459,11 +454,11 @@ export async function getSong(mbid: string): Promise<SongPage | null> {
 		album = rows[0] ? toAlbum(rows[0]) : null;
 	}
 	// Among the track lists that hold it, always the same album: a visible one first (S19d).
-	let visible: AlbumSummary[] = album ? [album] : [];
+	let visible: (AlbumSummary & { listenCount: number })[] = album ? [{ ...album, listenCount: 0 }] : [];
 	if (!album && found.length > 0) {
 		const ids = [...new Set(found.map((t) => t.albumMbid))];
 		const { rows } = await read<ItemRow>(items().select(COLUMNS).eq('kind', 'album').in('mbid', ids).limit(ids.length));
-		visible = rows.map(toAlbum);
+		visible = rows.map((row) => ({ ...toAlbum(row), listenCount: Number(row.listen_count) || 0 }));
 	}
 	const picked = pickSongAlbum(found, visible);
 	if (!album) album = picked?.album ?? null;
