@@ -410,7 +410,10 @@ const loader = createTrackLoader({
 		const { error: e } = await db.writer
 			.rpc('save_album_tracks', { album, tracks: rows })
 			.abortSignal(AbortSignal.timeout(10_000));
-		if (e) throw new Error(e.message);
+		if (e) {
+			logPart('saving a track list', e);
+			throw new Error(e.message);
+		}
 	}
 });
 

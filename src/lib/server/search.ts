@@ -43,7 +43,13 @@ export interface SearchDeps extends Omit<CatalogDeps, 'onResults'> {
 	/** `null` when the database is not configured: search goes straight to MusicBrainz. */
 	store: SearchStore | null;
 	dbTimeoutMs?: number;
+	/** Longest an answer waits for its results to be saved. */
+	saveWaitMs?: number;
+	/** Told why a save failed or did not end in time. */
+	report?: (cause: unknown) => void;
 }
+
+export const SAVE_WAIT_MS = 2000;
 
 export interface SearchOptions {
 	/** Also run the full MusicBrainz search and add what is missing (S14b). */
@@ -83,14 +89,21 @@ function unique<T extends SearchItem>(items: T[]): T[] {
 const unreviewed = (item: SearchItem): SearchResult => ({ ...item, reviewCount: 0, averageRating: null });
 
 export function createSearch(deps: SearchDeps) {
-	const { store, dbTimeoutMs = DB_TIMEOUT_MS, ...catalogDeps } = deps;
+	const { store, dbTimeoutMs = DB_TIMEOUT_MS, saveWaitMs = SAVE_WAIT_MS, report = () => {}, ...catalogDeps } = deps;
 
-	function save(kind: SearchKind, results: { item: SearchItem; listenCount: number }[]) {
+	/** Saves fresh results; a failure is only a missed cache entry, so it is reported, not thrown. */
+	async function save(kind: SearchKind, results: { item: SearchItem; listenCount: number }[]) {
 		if (!store) return;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const late = new Promise<never>((_, reject) => {
+			timer = setTimeout(() => reject(new Error(`not saved within ${saveWaitMs} ms`)), saveWaitMs);
+		});
 		try {
-			store.save(kind, results.map(({ item, listenCount }) => ({ ...item, listenCount }))).catch(() => {});
-		} catch {
-			// A failed save is only a missed cache entry.
+			await Promise.race([store.save(kind, results.map(({ item, listenCount }) => ({ ...item, listenCount }))), late]);
+		} catch (cause) {
+			report(cause);
+		} finally {
+			clearTimeout(timer);
 		}
 	}
 

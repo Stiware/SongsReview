@@ -32,8 +32,9 @@ export interface CatalogDeps {
 	 * Called with every fresh MusicBrainz answer (not with cache hits) and each item's
 	 * ListenBrainz listen count (0 when ListenBrainz has none). Not called when ListenBrainz
 	 * failed, so nothing is saved with made-up zero listens (S19e). Errors it throws are ignored.
+	 * The answer waits for it: a deployed server may stop as soon as it has answered.
 	 */
-	onResults?: (kind: SearchKind, results: { item: SearchItem; listenCount: number }[]) => void;
+	onResults?: (kind: SearchKind, results: { item: SearchItem; listenCount: number }[]) => void | Promise<void>;
 }
 
 export const USER_AGENT = 'SongReview/0.1 (https://github.com/Stiware/SongsReview)';
@@ -344,7 +345,7 @@ export function createCatalog(deps: CatalogDeps = {}) {
 		const items = merge(candidates).slice(0, RESULT_LIMIT);
 		if (deps.onResults && counts && items.length > 0) {
 			try {
-				deps.onResults(
+				await deps.onResults(
 					kind,
 					items.map((item) => ({ item, listenCount: counts?.get(item.mbid) ?? 0 }))
 				);

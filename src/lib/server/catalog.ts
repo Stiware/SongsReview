@@ -83,7 +83,10 @@ const store: SearchStore = {
 	}
 };
 
-const music = createSearch({ store });
+const music = createSearch({
+	store,
+	report: (cause) => console.error('search: results not saved', String((cause as Error)?.message ?? cause).slice(0, 200))
+});
 
 /**
  * A MusicBrainz web service GET (`path` relative to /ws/2/, e.g. `artist/<mbid>`), through the

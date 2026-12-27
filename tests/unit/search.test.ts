@@ -42,6 +42,7 @@ type Save = (kind: SearchKind, items: SavedItem[]) => Promise<void>;
 function world(opts: {
 	find?: Find;
 	save?: Save;
+	saveWaitMs?: number;
 	groups?: ReturnType<typeof group>[];
 	counts?: Record<string, number>;
 	mbStatus?: number;
@@ -53,6 +54,7 @@ function world(opts: {
 	const mbCalls: { url: URL; at: number; userAgent: string | null }[] = [];
 	const finds: { query: string; kind: SearchKind; limit: number; signal: AbortSignal }[] = [];
 	const saves: { kind: SearchKind; items: SavedItem[] }[] = [];
+	const problems: unknown[] = [];
 	const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
 		const url = new URL(String(input));
 		if (url.hostname === 'musicbrainz.org') {
@@ -80,6 +82,8 @@ function world(opts: {
 		}
 	};
 	const search = createSearch({
+		saveWaitMs: opts.saveWaitMs,
+		report: (cause) => problems.push(cause),
 		fetch,
 		now: () => t,
 		sleep: async (ms: number) => {
@@ -88,7 +92,7 @@ function world(opts: {
 		store: opts.noStore ? null : store,
 		dbTimeoutMs: opts.dbTimeoutMs
 	});
-	return { search, mbCalls, finds, saves };
+	return { search, mbCalls, finds, saves, problems };
 }
 
 const thriller = album('t1', 'Thriller', 'Michael Jackson', 2, 4.5);
@@ -221,7 +225,20 @@ test('without a database configured, search goes to MusicBrainz', async () => {
 	assert.deepEqual(out.items.map((i) => i.mbid), ['t1']);
 });
 
-test('saving failures are ignored and never delay the answer', async () => {
+test('the answer waits for the save, since a deployed server may stop once it has answered', async () => {
+	let saved = false;
+	const w = world({
+		groups: [group('t1', 'Thriller', 'Michael Jackson')],
+		save: async () => {
+			await new Promise((r) => setTimeout(r, 30));
+			saved = true;
+		}
+	});
+	assert.ok((await w.search.search('thriller', 'album')).ok);
+	assert.equal(saved, true);
+});
+
+test('saving failures are reported, never break the answer and hold it for a limited time', async () => {
 	const cases: Save[] = [
 		async () => Promise.reject(new Error('write refused')),
 		() => {
@@ -230,8 +247,9 @@ test('saving failures are ignored and never delay the answer', async () => {
 		() => new Promise<void>(() => {}) // never settles
 	];
 	for (const [i, save] of cases.entries()) {
-		const w = world({ save, groups: [group(`g${i}`, 'Thriller', 'Michael Jackson')] });
+		const w = world({ save, saveWaitMs: 20, groups: [group(`g${i}`, 'Thriller', 'Michael Jackson')] });
 		const out = await w.search.search('thriller', 'album');
+		assert.equal(w.problems.length, 1, `case ${i}`);
 		assert.ok(out.ok, `case ${i}`);
 		assert.deepEqual(out.items.map((x) => x.mbid), [`g${i}`], `case ${i}`);
 	}
