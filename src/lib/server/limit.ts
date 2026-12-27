@@ -29,13 +29,16 @@ export function createLimiter({ max, windowMs, now = Date.now, maxVisitors = 10_
 }
 
 /**
- * Who is asking: the account, or the last address in `x-forwarded-for`, which our own proxy
- * adds; a visitor can write the ones before it. Without the header, the connection's address.
+ * Who is asking: the account, or the visitor's address in `cloudfront-viewer-address`
+ * ("address:port"), which CloudFront writes itself. `x-forwarded-for` is not used: visitors can
+ * write its start, and its end holds proxies that change with every request. A home has a whole
+ * IPv6 /64 to itself, so only that part counts. Without the header (development), the
+ * connection's address.
  */
 export function visitorKey(from: { userId: string | null; headers: Headers; address: () => string }): string {
 	if (from.userId) return `user:${from.userId}`;
-	const last = (from.headers.get('x-forwarded-for') ?? '').split(',').at(-1)?.trim();
-	if (last) return `ip:${last}`;
+	const viewer = (from.headers.get('cloudfront-viewer-address') ?? '').trim().replace(/:\d+$/, '');
+	if (viewer) return `ip:${viewer.includes(':') ? viewer.split(':').slice(0, 4).join(':') : viewer}`;
 	try {
 		return `ip:${from.address()}`;
 	} catch {

@@ -23,18 +23,20 @@ test('refused lookups do not make the wait longer, and memory stays bounded', ()
 	assert.ok(limiter.size() <= 2);
 });
 
-test('a visitor is their account, or the address our own proxy saw, never what they claim', () => {
-	const headers = (xff?: string) => new Headers(xff ? { 'x-forwarded-for': xff } : {});
-	assert.equal(visitorKey({ userId: 'u1', headers: headers('1.1.1.1'), address: () => '10.0.0.1' }), 'user:u1');
-	assert.equal(visitorKey({ userId: null, headers: headers('6.6.6.6, 2.2.2.2'), address: () => '10.0.0.1' }), 'ip:2.2.2.2');
-	assert.equal(visitorKey({ userId: null, headers: headers(), address: () => '10.0.0.1' }), 'ip:10.0.0.1');
-	assert.equal(visitorKey({ userId: null, headers: headers(' , '), address: () => '10.0.0.1' }), 'ip:10.0.0.1');
+test('a visitor is their account, or the address CloudFront saw, never what they claim', () => {
+	const at = (address: string) => new Headers({ 'cloudfront-viewer-address': address, 'x-forwarded-for': '6.6.6.6' });
+	const address = () => '10.0.0.1';
+	assert.equal(visitorKey({ userId: 'u1', headers: at('2.2.2.2:443'), address }), 'user:u1');
+	assert.equal(visitorKey({ userId: null, headers: at('2.2.2.2:51234'), address }), 'ip:2.2.2.2', 'the port changes');
+	assert.equal(visitorKey({ userId: null, headers: at('2001:db8:1:2:aaaa:bbbb:cccc:dddd:443'), address }), 'ip:2001:db8:1:2');
+	assert.equal(visitorKey({ userId: null, headers: new Headers({ 'x-forwarded-for': '6.6.6.6' }), address }), 'ip:10.0.0.1');
 });
 
 test('the connection address is only read when nothing else names the visitor, and may be unknown', () => {
 	const broken = () => {
 		throw new Error('no address');
 	};
-	assert.equal(visitorKey({ userId: null, headers: new Headers({ 'x-forwarded-for': '2.2.2.2' }), address: broken }), 'ip:2.2.2.2');
+	const known = new Headers({ 'cloudfront-viewer-address': '2.2.2.2:443' });
+	assert.equal(visitorKey({ userId: null, headers: known, address: broken }), 'ip:2.2.2.2');
 	assert.equal(visitorKey({ userId: null, headers: new Headers(), address: broken }), 'ip:unknown');
 });

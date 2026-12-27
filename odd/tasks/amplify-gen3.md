@@ -92,7 +92,7 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
   - S23b: On phones and narrow windows they stack, track list first, and the album's card has a button that goes to the reviews: "Escribe una reseña", or "Ver tu reseña" when there is one, next to the average and the count.
   - S23c: The song page stays in one column, since nothing comes between the song and its reviews.
 
-- S24 (parent, needed before publishing, see L35): one visitor starts at most 20 MusicBrainz lookups a minute (searches and album track lists). Past that, saved results stay with a notice, or the answer is 429 with a clear message. Searches answered by our database never count. A visitor is their account or the address our own proxy saw.
+- S24 (parent, needed before publishing, see L35): one visitor starts at most 20 MusicBrainz lookups a minute (searches and album track lists). Past that, saved results stay with a notice, or the answer is 429 with a clear message. Searches answered by our database never count. A visitor is their account or the address CloudFront saw (`cloudfront-viewer-address`).
 
 ## Tasks
 
@@ -166,3 +166,4 @@ Full plan, authoritative for every phase: `odd/amplify-plan.md`. One phase at a 
 - L53: the first preview deployment (trsxq2m3ps) created the database and applied the 10 migrations, then failed to build: pnpm 11.12.0 is a release its authors marked as broken. `packageManager` now pins 11.29.1, tried on a clean copy with the same lock file. `main` still pins 11.12.0, so its GitHub Pages workflow may fail the same way.
 - L54: preview is live at https://preview-gbt2--songreview.amplify.app (deployment y4pfux0mpn, region us-east-2), with the catalog loaded. Checked there: pages, search, password sign-up refused, anonymous writes refused, forms from another site refused, no secret in the browser code. Found only in the cloud: search results were not saved, since the server stops once it has answered; now the answer waits for the save.
 - L55 (corrects L54): the main cause was not timing. In the deployed bundle the AWS request signer broke ("Dynamic require", "SignatureV4 is not a constructor"), so every privileged write failed there, reviews of new songs included. Vite now bundles those packages first. `pnpm run test:build` writes a review through the built server and fails without the fix.
+- L56: on Amplify `x-forwarded-for` ends in proxies that change with every request, so the limit of S24 never applied there. It now uses `cloudfront-viewer-address`. A temporary diagnostic that logged masked addresses was deployed once and removed.
