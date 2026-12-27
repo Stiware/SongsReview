@@ -226,6 +226,7 @@ export type Database = {
           total: number
         }[]
       }
+      has_visible_text: { Args: { value: string }; Returns: boolean }
       main_artist: { Args: { value: string }; Returns: string }
       save_album_tracks: {
         Args: { album: string; tracks: Json }

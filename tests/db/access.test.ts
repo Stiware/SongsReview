@@ -335,3 +335,19 @@ test('profile names have 1 to 50 characters, not only blanks', async () => {
 	}
 	assert.equal((await call(alice, 'PATCH', path, { display_name: 'x'.repeat(50) })).status, 200);
 });
+
+test('text that shows nothing is refused in names and reviews; real names are not', async () => {
+	const path = `profiles?user_id=eq.${alice.id}`;
+	// Variation selectors, tags, annotation, musical and shorthand format characters, fillers.
+	const invisible = ['\ufe0f', '\u{e0020}', '\u{e0100}', '\ufff9', '\u{1d173}', '\u{1bca0}', '\u180b', '\u200b\u3164', '\u2800'];
+	for (const text of invisible) {
+		const code = text.codePointAt(0)?.toString(16);
+		const name = await call(alice, 'PATCH', path, { display_name: text });
+		assert.equal(name.status, 400, `name ${code}: ${JSON.stringify(name)}`);
+		const body = await call(alice, 'POST', 'reviews', { work_id: song, rating: 3, body: text });
+		assert.equal(body.status, 400, `review ${code}: ${JSON.stringify(body)}`);
+	}
+	for (const name of ['José Ñandú', '김민수', '🎸 Rocker 🤘', '❤️', '!']) {
+		assert.equal((await call(alice, 'PATCH', path, { display_name: name })).status, 200, name);
+	}
+});

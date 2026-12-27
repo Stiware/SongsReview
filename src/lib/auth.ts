@@ -44,8 +44,8 @@ export function signInHref(path: string): string {
 	return back === HOME_PATH ? AUTH_PATH : `${AUTH_PATH}?${new URLSearchParams({ return: back })}`;
 }
 
-/** Blank by any definition, at least as strict as the database's check on `display_name`. */
-const BLANK = /^[\s\p{Cc}\p{Cf}\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]*$/u;
+/** Blank by any definition, at least as strict as `has_visible_text` in the database. */
+const BLANK = /^[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]*$/u;
 
 /**
  * The `profiles.display_name` for a Google name (S18c): control characters become spaces, the

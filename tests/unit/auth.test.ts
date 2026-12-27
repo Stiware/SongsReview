@@ -112,8 +112,8 @@ test('sign-in problems are explained in plain words', () => {
 });
 
 test('names made only of invisible filler characters give "Listener", as the database requires', () => {
-	for (const c of ['\u034f', '\u115f', '\u1160', '\u17b4', '\u17b5', '\u2800', '\u3164', '\uffa0']) {
-		assert.equal(displayNameFor(c + c), 'Listener', c.charCodeAt(0).toString(16));
+	for (const c of ['\u034f', '\u115f', '\u1160', '\u17b4', '\u17b5', '\u2800', '\u3164', '\uffa0', '\ufe0f', '\u180b', '\u{e0100}']) {
+		assert.equal(displayNameFor(c + c), 'Listener', String(c.codePointAt(0)?.toString(16)));
 	}
 	assert.equal(displayNameFor('아이유'), '아이유');
 });
