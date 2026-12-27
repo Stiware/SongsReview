@@ -8,7 +8,7 @@
   import { page } from "$app/state";
   import { signInHref } from "$lib/auth";
   import Stars from "$lib/components/home/Stars.svelte";
-  import { MAX_REVIEW_LENGTH, textLength, type ReviewView } from "$lib/reviews";
+  import { MAX_REVIEW_LENGTH, REVIEW_MESSAGES, textLength, type ReviewView } from "$lib/reviews";
   import StarInput from "./StarInput.svelte";
 
   interface Reviews {
@@ -36,6 +36,8 @@
   const editing = $derived(page.url.searchParams.has("edit") || !!writeResult);
   // Without the list we can't tell whether the reader has a review: no blank form then.
   const showForm = $derived((!!user && !reviews.unavailable && (!mine || editing)) || !!writeResult?.values);
+  // Saving again after "you already reviewed this" replaces it, even if the list is still old.
+  const replacing = $derived(!!mine || writeResult?.message === REVIEW_MESSAGES.exists);
   // Plain strings, so reading the page data again does not undo what is being typed.
   const savedRating = $derived(writeResult?.values?.rating ?? (mine ? String(mine.rating) : ""));
   const savedBody = $derived(writeResult?.values?.body ?? mine?.body ?? "");
@@ -93,7 +95,7 @@
           {#if !user}<a href={base + signInHref(path)}>Sign in</a>{/if}
         </p>
       {/if}
-      {#if mine}<input type="hidden" name="edit" value="1" />{/if}
+      {#if replacing}<input type="hidden" name="edit" value="1" />{/if}
       <StarInput value={savedRating} error={writeResult?.errors?.rating ?? null} errorId="{id}-rating-error" />
       <label class="label" for="{id}-body">Your review</label>
       <textarea
