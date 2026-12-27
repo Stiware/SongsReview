@@ -1,27 +1,43 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
+/* --primary fills buttons (white text on top); --primary-text and --primary-light are for
+   text, icons and lines on a page or card. Every text color here keeps at least 4.5:1. */
 :root {
+  color-scheme: light;
   --primary: #6a0dad;
-  --primary-light: #8b5cf6;
+  --primary-hover: #5b0b9c;
+  --primary-text: #6a0dad;
+  --primary-light: #7c3aed;
   --bg: #f8f8f8;
   --bg-card: #ffffff;
   --bg-elevated: #ffffff;
   --text-primary: #111827;
-  --text-secondary: #6b7280;
-  --text-tertiary: #9ca3af;
+  --text-secondary: #4b5563;
+  --text-tertiary: #666d7a;
   --border: #e5e7eb;
+  --border-strong: #868d9b;
   --accent-bg: #f3e8ff;
+  --star: #b45309;
+  --success: #047857;
+  --danger: #b91c1c;
 }
 
-.dark {
+/* The html selector keeps these above :root. */
+html.dark {
+  color-scheme: dark;
   --bg: #0a0a0f;
   --bg-card: #12121a;
   --bg-elevated: #1a1a26;
   --text-primary: #f3f4f6;
   --text-secondary: #9ca3af;
-  --text-tertiary: #6b7280;
+  --text-tertiary: #8b93a1;
   --border: #2a2a3a;
+  --border-strong: #6c7080;
+  --primary-text: #c4b5fd;
   --primary-light: #a78bfa;
+  --star: #f59e0b;
+  --success: #34d399;
+  --danger: #f87171;
   --accent-bg: rgba(167, 139, 250, 0.12);
 }
 
@@ -42,7 +58,7 @@ img, svg {
 }
 
 a {
-  color: var(--primary);
+  color: var(--primary-text);
   text-decoration: none;
 }
 
@@ -50,8 +66,24 @@ a:hover {
   text-decoration: underline;
 }
 
+html {
+  box-sizing: border-box;
+}
+
 *, *::before, *::after {
   box-sizing: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 @media (max-width: 480px) {

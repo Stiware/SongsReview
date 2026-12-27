@@ -32,7 +32,7 @@
 
   .artist-card:hover {
     text-decoration: none;
-    border-color: var(--primary);
+    border-color: var(--primary-text);
     box-shadow: 0 4px 16px rgba(106, 13, 173, 0.1);
     transform: translateY(-2px);
   }
@@ -55,7 +55,7 @@
   .genre {
     margin: 4px 0 0;
     font-size: 0.85rem;
-    color: var(--primary);
+    color: var(--primary-text);
     font-weight: 500;
   }
 

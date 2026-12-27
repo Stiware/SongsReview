@@ -62,7 +62,7 @@
 
   a:hover {
     text-decoration: none;
-    border-color: var(--primary);
+    border-color: var(--primary-text);
     background: var(--primary);
     color: white;
   }

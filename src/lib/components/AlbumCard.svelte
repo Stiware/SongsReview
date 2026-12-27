@@ -30,7 +30,7 @@
 
   .album-card:hover {
     text-decoration: none;
-    border-color: var(--primary);
+    border-color: var(--primary-text);
     box-shadow: 0 4px 16px rgba(106, 13, 173, 0.1);
     transform: translateY(-2px);
   }

@@ -143,17 +143,16 @@
   .search-bar input {
     width: 100%;
     padding: 10px 16px 10px 40px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: 24px;
     background: var(--bg);
     font-size: 0.9rem;
-    outline: none;
     transition: all 0.2s;
     color: var(--text-primary);
   }
 
   .search-bar input:focus {
-    border-color: var(--primary);
+    border-color: var(--primary-text);
     box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.1);
     background: var(--bg-card);
   }
@@ -184,14 +183,14 @@
   }
 
   .upload-btn:hover {
-    background: #5b0b9c;
+    background: var(--primary-hover);
   }
 
   .login-btn {
     padding: 8px 20px;
     background: transparent;
-    border: 1px solid var(--primary);
-    color: var(--primary);
+    border: 1px solid var(--primary-text);
+    color: var(--primary-text);
     border-radius: 20px;
     font-size: 0.85rem;
     font-weight: 500;

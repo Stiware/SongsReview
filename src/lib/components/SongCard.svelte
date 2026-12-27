@@ -40,7 +40,7 @@
 
   .song-card:hover {
     text-decoration: none;
-    border-color: var(--primary);
+    border-color: var(--primary-text);
     box-shadow: 0 4px 12px rgba(106, 13, 173, 0.1);
     transform: translateY(-1px);
   }
@@ -94,7 +94,7 @@
     gap: 4px;
     font-size: 0.85rem;
     font-weight: 600;
-    color: #f59e0b;
+    color: var(--star);
   }
 
   .time {

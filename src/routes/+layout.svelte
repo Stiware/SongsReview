@@ -50,9 +50,9 @@
   .content-area {
     flex-grow: 1;
     padding: 20px;
-    max-width: 1200px;
+    max-width: 1240px;
     margin: 0 auto;
-    width: calc(100% - 40px);
+    width: 100%;
     background: var(--bg);
   }
 </style>

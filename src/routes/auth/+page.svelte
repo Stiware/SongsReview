@@ -86,7 +86,7 @@
   }
 
   .auth-logo {
-    color: var(--primary);
+    color: var(--primary-text);
   }
 
   .auth-header h1 {
@@ -120,14 +120,13 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     font-size: 0.9rem;
-    outline: none;
     background: var(--bg);
     color: var(--text-primary);
     transition: border-color 0.2s;
   }
 
   input:focus {
-    border-color: var(--primary);
+    border-color: var(--primary-text);
     box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.1);
   }
 
@@ -145,7 +144,7 @@
   }
 
   .btn.primary:hover {
-    background: #5b0b9c;
+    background: var(--primary-hover);
   }
 
   .divider {
@@ -203,7 +202,7 @@
   .link-btn {
     background: none;
     border: none;
-    color: var(--primary);
+    color: var(--primary-text);
     font-weight: 600;
     cursor: pointer;
     font-size: 0.9rem;

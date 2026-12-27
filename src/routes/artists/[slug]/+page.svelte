@@ -64,7 +64,7 @@
   }
 
   .back-link a:hover {
-    color: var(--primary);
+    color: var(--primary-text);
   }
 
   .artist-hero {
@@ -127,7 +127,7 @@
   }
 
   .credit a:hover {
-    color: var(--primary);
+    color: var(--primary-text);
   }
 
   .visually-hidden {

@@ -23,7 +23,7 @@
 
   {#if submitted}
     <div class="success-card">
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
         <polyline points="22 4 12 14.01 9 11.01"/>
       </svg>
@@ -66,7 +66,7 @@
         <div class="file-drop" class:has-file={coverFile !== null}>
           {#if coverFile}
             <div class="file-info">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
               <span>{coverFile.name}</span>
             </div>
           {:else}
@@ -82,7 +82,7 @@
         <div class="file-drop" class:has-file={audioFile !== null}>
           {#if audioFile}
             <div class="file-info">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
               <span>{audioFile.name}</span>
             </div>
           {:else}
@@ -158,14 +158,13 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     font-size: 0.9rem;
-    outline: none;
     background: var(--bg);
     color: var(--text-primary);
     transition: border-color 0.2s;
   }
 
   input[type="text"]:focus, select:focus {
-    border-color: var(--primary);
+    border-color: var(--primary-text);
     box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.1);
   }
 
@@ -180,12 +179,12 @@
   }
 
   .file-drop:hover {
-    border-color: var(--primary);
+    border-color: var(--primary-text);
     background: var(--accent-bg);
   }
 
   .file-drop.has-file {
-    border-color: #10b981;
+    border-color: var(--success);
     background: rgba(16, 185, 129, 0.05);
   }
 
@@ -234,7 +233,7 @@
   }
 
   .submit-btn:hover {
-    background: #5b0b9c;
+    background: var(--primary-hover);
   }
 
   .success-card {
@@ -270,7 +269,7 @@
   }
 
   .btn.primary:hover {
-    background: #5b0b9c;
+    background: var(--primary-hover);
   }
 
   @media (max-width: 600px) {

@@ -90,7 +90,7 @@
   }
 
   .back-link a:hover {
-    color: var(--primary);
+    color: var(--primary-text);
   }
 
   .detail-card {
@@ -134,7 +134,7 @@
 
   .artist-link, .album-link {
     display: block;
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: 1rem;
     margin: 2px 0;
   }
@@ -157,7 +157,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    color: #f59e0b;
+    color: var(--star);
     font-weight: 600;
   }
 
@@ -187,13 +187,13 @@
   }
 
   .btn.primary:hover {
-    background: #5b0b9c;
+    background: var(--primary-hover);
   }
 
   .btn.secondary {
     background: transparent;
-    border: 1px solid var(--primary);
-    color: var(--primary);
+    border: 1px solid var(--primary-text);
+    color: var(--primary-text);
   }
 
   .btn.secondary:hover {
@@ -259,7 +259,7 @@
 
   .review-rating {
     margin-left: auto;
-    color: #f59e0b;
+    color: var(--star);
   }
 
   .review p {
@@ -276,5 +276,18 @@
 
   .not-found h1 {
     color: var(--text-primary);
+  }
+
+  @media (max-width: 640px) {
+    .detail-card {
+      flex-direction: column;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .cover {
+      width: 160px;
+      height: 160px;
+    }
   }
 </style>

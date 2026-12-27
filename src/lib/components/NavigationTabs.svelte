@@ -78,8 +78,8 @@
   }
 
   .tab.active {
-    color: var(--primary);
-    border-bottom-color: var(--primary);
+    color: var(--primary-text);
+    border-bottom-color: var(--primary-text);
   }
 
   @media (max-width: 480px) {

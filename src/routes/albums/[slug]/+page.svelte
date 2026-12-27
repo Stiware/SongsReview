@@ -62,7 +62,7 @@
   }
 
   .back-link a:hover {
-    color: var(--primary);
+    color: var(--primary-text);
   }
 
   .album-hero {
@@ -92,7 +92,7 @@
 
   .artist-link {
     display: block;
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: 1.1rem;
     margin-bottom: 12px;
   }
