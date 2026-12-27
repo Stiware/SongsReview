@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "chosen": "02-search-first.html",
+  "handoffs": {
+    "03-review-journal.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-27T17:41:02.864Z",
+      "startedAt": "2026-12-27T17:41:20.720Z",
+      "implementedAt": "2026-12-27T17:51:49.124Z",
+      "feature": "odd/tasks/amplify-gen3.md"
+    },
+    "02-search-first.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-27T17:41:02.883Z",
+      "startedAt": "2026-12-27T17:41:20.708Z",
+      "implementedAt": "2026-12-27T17:51:49.128Z",
+      "feature": "odd/tasks/amplify-gen3.md"
+    }
+  }
+}

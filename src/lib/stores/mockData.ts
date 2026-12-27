@@ -87,6 +87,27 @@ export const albums: Album[] = [
   { id: 8, title: "Purple Rain", slug: "purple-rain", artist: "Prince", artistSlug: "prince", coverUrl: "https://coverartarchive.org/release-group/b93a7c47-a6d4-33f2-9034-53fdd991f4ba/front-500", year: 1984, songCount: 9, genre: "Funk" },
 ];
 
+export interface Review {
+  id: number;
+  /** Id of a song in `songs`. */
+  songId: number;
+  author: string;
+  /** 1 to 5 stars. */
+  rating: number;
+  text: string;
+  createdAt: Date;
+}
+
+// Sample reviews for the home pages until T5 (S16e), newest first.
+export const reviews: Review[] = [
+  { id: 1, songId: 1, author: "Marta", rating: 5, text: "That synth line still gets me up on a Monday. Eighties without the dust.", createdAt: hoursAgo(2) },
+  { id: 2, songId: 2, author: "Iván", rating: 5, text: "Six minutes, four songs in one, and nobody has ever asked for a shorter version.", createdAt: hoursAgo(5) },
+  { id: 3, songId: 4, author: "Lucía", rating: 4, text: "The guitar duel at the end is worth the whole trip. The verses I skip more often now.", createdAt: hoursAgo(12) },
+  { id: 4, songId: 5, author: "Diego", rating: 5, text: "I play it before every exam. It has not failed me yet.", createdAt: hoursAgo(18) },
+  { id: 5, songId: 9, author: "Sofía", rating: 4, text: "Two minutes, one guitar and a string quartet. Nothing left to take out.", createdAt: daysAgo(2) },
+  { id: 6, songId: 10, author: "Tomás", rating: 3, text: "Huge voice, but radio wore it out for me. The album cuts have aged better.", createdAt: daysAgo(3) },
+];
+
 export function getRelativeTime(date: Date): string {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();

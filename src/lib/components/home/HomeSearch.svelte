@@ -1,0 +1,387 @@
+<script lang="ts">
+  // The big search box of the search-first home (S16c). While typing it lists what our
+  // database already has (`/api/search?saved=1`, never MusicBrainz); Enter without a chosen
+  // result, or no JavaScript at all, opens the full `/search?q=` page.
+  import { base } from "$app/paths";
+  import { goto } from "$app/navigation";
+  import Cover from "$lib/components/Cover.svelte";
+
+  /** One saved item from `/api/search?saved=1`; the review fields may be missing. */
+  interface SavedItem {
+    mbid: string;
+    kind: "song" | "album";
+    title: string;
+    artist: string;
+    album: string | null;
+    coverUrl: string | null;
+    reviewCount?: number;
+    averageRating?: number | null;
+  }
+
+  const MIN_CHARS = 2;
+  const DELAY_MS = 250;
+  const SONGS = 4;
+  const ALBUMS = 2;
+
+  let query = $state("");
+  let items = $state<SavedItem[]>([]);
+  // idle: nothing to show; done: an answer arrived; failed: only the full-search link.
+  let status = $state<"idle" | "loading" | "done" | "failed">("idle");
+  let open = $state(false);
+  let active = $state(-1);
+  let answered = $state("");
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let controller: AbortController | undefined;
+  let requestId = 0;
+
+  const trimmed = $derived(query.trim());
+  const searchHref = (q: string) => `${base}/search?${new URLSearchParams({ q })}`;
+  const moreHref = $derived(`${base}/search?${new URLSearchParams({ q: trimmed, more: "1" })}`);
+  const showPanel = $derived(open && trimmed.length >= MIN_CHARS && (status === "done" || status === "failed"));
+  const announcement = $derived(
+    !showPanel
+      ? ""
+      : status === "failed"
+        ? "Saved results are not available. Search more on MusicBrainz instead."
+        : items.length === 0
+          ? "No saved songs or albums match yet."
+          : `${items.length} ${items.length === 1 ? "result" : "results"}. Use the arrow keys to choose one.`
+  );
+
+  // Abandon any pending wait or request when the page goes away.
+  $effect(() => () => {
+    clearTimeout(timer);
+    controller?.abort();
+  });
+
+  async function fetchKind(q: string, kind: "song" | "album", signal: AbortSignal): Promise<SavedItem[]> {
+    const params = new URLSearchParams({ q, kind, saved: "1" });
+    const res = await fetch(`${base}/api/search?${params}`, { signal });
+    if (!res.ok) throw new Error(`search answered ${res.status}`);
+    const body = (await res.json()) as { items?: SavedItem[] };
+    return Array.isArray(body.items) ? body.items : [];
+  }
+
+  async function search(q: string) {
+    controller?.abort();
+    controller = new AbortController();
+    const id = ++requestId;
+    try {
+      const [songs, albums] = await Promise.all([
+        fetchKind(q, "song", controller.signal),
+        fetchKind(q, "album", controller.signal),
+      ]);
+      if (id !== requestId) return; // a newer query took over
+      // Reviewed items first, otherwise the database order (songs, then albums).
+      const merged = [...songs.slice(0, SONGS), ...albums.slice(0, ALBUMS)];
+      items = merged
+        .map((item, i) => ({ item, i, reviewed: (item.reviewCount ?? 0) > 0 ? 0 : 1 }))
+        .sort((a, b) => a.reviewed - b.reviewed || a.i - b.i)
+        .map(({ item }) => item);
+      answered = q;
+      status = "done";
+      active = -1;
+    } catch {
+      if (id !== requestId) return;
+      items = [];
+      status = "failed";
+      active = -1;
+    }
+  }
+
+  function oninput() {
+    clearTimeout(timer);
+    open = true;
+    if (trimmed.length < MIN_CHARS) {
+      controller?.abort();
+      requestId++;
+      items = [];
+      status = "idle";
+      active = -1;
+      return;
+    }
+    status = status === "idle" ? "loading" : status;
+    const q = trimmed;
+    timer = setTimeout(() => search(q), DELAY_MS);
+  }
+
+  function itemHref(item: SavedItem) {
+    // Saved items have no page of their own yet: the full search finds them.
+    return searchHref(`${item.title} ${item.artist}`);
+  }
+
+  function onkeydown(event: KeyboardEvent) {
+    const count = showPanel ? items.length : 0;
+    switch (event.key) {
+      case "ArrowDown":
+        if (!open) {
+          open = true;
+        } else if (count > 0) {
+          active = (active + 1) % count;
+        }
+        event.preventDefault();
+        break;
+      case "ArrowUp":
+        if (count > 0) active = active <= 0 ? count - 1 : active - 1;
+        event.preventDefault();
+        break;
+      case "Enter":
+        if (showPanel && active >= 0 && items[active]) {
+          event.preventDefault();
+          open = false;
+          goto(itemHref(items[active]));
+        }
+        // Otherwise the form submits to /search?q=.
+        break;
+      case "Escape":
+        if (open) {
+          event.preventDefault();
+          open = false;
+          active = -1;
+        }
+        break;
+    }
+  }
+
+  function onfocusout(event: FocusEvent) {
+    const next = event.relatedTarget as Node | null;
+    if (!next || !(event.currentTarget as HTMLElement).contains(next)) {
+      open = false;
+      active = -1;
+    }
+  }
+
+  function detail(item: SavedItem) {
+    return `${item.artist} · ${item.kind === "song" ? "Song" : "Album"}`;
+  }
+
+  function reviewsLabel(item: SavedItem): string | null {
+    if (item.reviewCount === undefined) return null;
+    if (item.reviewCount === 0) return "Not reviewed yet";
+    const count = `${item.reviewCount} ${item.reviewCount === 1 ? "review" : "reviews"}`;
+    return typeof item.averageRating === "number" ? `★ ${item.averageRating.toFixed(1)}, ${count}` : count;
+  }
+</script>
+
+<div class="home-search" {onfocusout}>
+  <form class="search" class:open={showPanel} role="search" method="GET" action="{base}/search">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="11" cy="11" r="8"/>
+      <path d="m21 21-4.3-4.3"/>
+    </svg>
+    <label class="sr" for="home-q">Search songs, artists, albums</label>
+    <input
+      id="home-q"
+      type="search"
+      name="q"
+      autocomplete="off"
+      placeholder="Song, album or artist"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-controls="home-results"
+      aria-expanded={showPanel && items.length > 0}
+      aria-activedescendant={showPanel && active >= 0 ? `home-result-${active}` : undefined}
+      bind:value={query}
+      {oninput}
+      {onkeydown}
+      onfocus={() => (open = true)}
+    />
+  </form>
+
+  <div class="panel" hidden={!showPanel}>
+    <ul id="home-results" role="listbox" aria-label="Saved songs and albums">
+      {#each showPanel ? items : [] as item, i (item.kind + item.mbid)}
+        <li role="presentation">
+          <a
+            id="home-result-{i}"
+            class="result"
+            class:active={i === active}
+            role="option"
+            aria-selected={i === active}
+            tabindex="-1"
+            href={itemHref(item)}
+            onmouseenter={() => (active = i)}
+          >
+            <span class="thumb"><Cover src={item.coverUrl} /></span>
+            <span class="text">
+              <span class="title">{item.title}</span>
+              <span class="detail">{detail(item)}</span>
+            </span>
+            {#if reviewsLabel(item)}
+              <span class="reviews" class:none={item.reviewCount === 0}>{reviewsLabel(item)}</span>
+            {/if}
+          </a>
+        </li>
+      {/each}
+    </ul>
+    {#if status === "done" && items.length === 0}
+      <p class="empty">Nothing saved matches “{answered}” yet.</p>
+    {/if}
+    <a class="more" class:alone={status === "failed" || items.length === 0} href={moreHref}>Search more on MusicBrainz</a>
+  </div>
+
+  <p class="sr" role="status" aria-live="polite">{announcement}</p>
+</div>
+
+<style>
+  .home-search {
+    position: relative;
+  }
+
+  .search {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search svg {
+    position: absolute;
+    left: 18px;
+    color: var(--text-tertiary);
+    pointer-events: none;
+  }
+
+  .search input {
+    width: 100%;
+    min-height: 60px;
+    padding: 10px 16px 10px 50px;
+    border: 2px solid var(--primary-light);
+    border-radius: 16px;
+    background: var(--bg-card);
+    font: inherit;
+    font-size: 1.1rem;
+    color: var(--text-primary);
+  }
+
+  .search input::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  .search.open input {
+    border-radius: 16px 16px 0 0;
+  }
+
+  .panel {
+    background: var(--bg-elevated);
+    border: 2px solid var(--primary-light);
+    border-top: 0;
+    border-radius: 0 0 16px 16px;
+    padding: 8px;
+  }
+
+  .panel[hidden] {
+    display: none;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .result {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px;
+    border-radius: 10px;
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+
+  .result:hover,
+  .result.active {
+    background: var(--accent-bg);
+    text-decoration: none;
+  }
+
+  .result:hover .title,
+  .result.active .title {
+    text-decoration: underline;
+  }
+
+  .thumb {
+    display: block;
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .text {
+    min-width: 0;
+  }
+
+  .title,
+  .detail {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .title {
+    font-weight: 600;
+  }
+
+  .detail {
+    font-size: 0.83rem;
+    color: var(--text-secondary);
+  }
+
+  .reviews {
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--star);
+  }
+
+  .reviews.none {
+    font-weight: 400;
+    color: var(--text-tertiary);
+  }
+
+  .empty {
+    margin: 0;
+    padding: 8px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .more {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px;
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+    color: var(--primary-text);
+    font-weight: 500;
+  }
+
+  .more.alone {
+    margin-top: 0;
+    border-top: 0;
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    .result {
+      grid-template-columns: 48px minmax(0, 1fr);
+    }
+    .reviews {
+      grid-column: 2;
+    }
+  }
+</style>

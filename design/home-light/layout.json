@@ -1,0 +1,21 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 0
+    },
+    "01-refined-list.html": {
+      "x": 1583,
+      "y": 166
+    },
+    "02-search-first.html": {
+      "x": 3103,
+      "y": 166
+    },
+    "03-review-journal.html": {
+      "x": 4623,
+      "y": 166
+    }
+  }
+}

@@ -1,7 +1,6 @@
 <script lang="ts">
   import "../app.css";
   import Header from "../lib/components/Header.svelte";
-  import NavigationTabs from "../lib/components/NavigationTabs.svelte";
 
   let { children } = $props();
 
@@ -34,7 +33,6 @@
 
 <div class="app-container">
   <Header />
-  <NavigationTabs />
   <main class="content-area">
     {@render children()}
   </main>

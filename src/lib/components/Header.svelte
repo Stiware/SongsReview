@@ -2,7 +2,20 @@
   import { base } from "$app/paths";
   import { page } from "$app/state";
 
-  // Keep the query in the box while on /search (S12b).
+  // The single bar of the home designs on every page (S16d): logo, navigation, search,
+  // theme button and Sign in. The search-first home has its own big search box, so the
+  // bar leaves its box out there.
+  // `route` is the route id, which does not change with `base` (relative while rendering
+  // on the server).
+  const tabs = [
+    { label: "Home", href: `${base}/`, route: "/" },
+    { label: "Artists", href: `${base}/artists`, route: "/artists" },
+    { label: "Albums", href: `${base}/albums`, route: "/albums" },
+  ];
+
+  const showSearch = $derived(!(page.route.id === "/" && page.data.view === "search"));
+
+  // Keep the query in the box while on /search (S12d).
   let searchQuery = $derived(
     page.route.id === "/search" ? (page.url.searchParams.get("q") ?? "") : ""
   );
@@ -13,121 +26,129 @@
     isDark = document.documentElement.classList.contains("dark");
   });
 
+  function isCurrent(route: string) {
+    const id = page.route.id ?? "";
+    return route === "/" ? id === "/" : id === route || id.startsWith(`${route}/`);
+  }
+
   function toggleTheme() {
     const now = document.documentElement.classList.toggle("dark");
     isDark = now;
     try { localStorage.setItem("theme", now ? "dark" : "light"); } catch {}
   }
-
-  function goToLogin() {
-    window.location.href = `${base}/auth`;
-  }
 </script>
 
 <header class="header">
-  <div class="header-left">
-    <button class="theme-btn" onclick={toggleTheme} aria-label="Toggle dark mode">
-      {#if isDark}
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="5"/>
-          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-        </svg>
-      {:else}
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-        </svg>
-      {/if}
-    </button>
+  <div class="bar">
     <a href="{base}/" class="logo">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M9 18V5l12-2v13"/>
         <circle cx="6" cy="18" r="3"/>
         <circle cx="18" cy="16" r="3"/>
       </svg>
       <span>SongReview</span>
     </a>
-  </div>
 
-  <form class="search-bar" role="search" method="GET" action="{base}/search">
-    <svg class="search-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="11" cy="11" r="8"/>
-      <path d="m21 21-4.3-4.3"/>
-    </svg>
-    <input type="search" name="q" aria-label="Search songs, artists, albums" placeholder="Search songs, artists, albums..." value={searchQuery} />
-  </form>
+    <nav class="nav" aria-label="Main">
+      {#each tabs as tab (tab.href)}
+        <a href={tab.href} aria-current={isCurrent(tab.route) ? "page" : undefined}>{tab.label}</a>
+      {/each}
+    </nav>
 
-  <div class="header-right">
-    {#if isLoggedIn}
-      <button class="upload-btn" onclick={() => window.location.href = `${base}/upload`}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="17 8 12 3 7 8"/>
-          <line x1="12" y1="3" x2="12" y2="15"/>
+    {#if showSearch}
+      <form class="search-bar" role="search" method="GET" action="{base}/search">
+        <svg class="search-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.3-4.3"/>
         </svg>
-        Upload
-      </button>
-      <div class="avatar">U</div>
-    {:else}
-      <button class="login-btn" onclick={goToLogin}>Sign In</button>
+        <input type="search" name="q" aria-label="Search songs, artists, albums" placeholder="Search songs, artists, albums" value={searchQuery} />
+      </form>
     {/if}
+
+    <div class="actions">
+      <button class="theme-btn" onclick={toggleTheme} aria-label="Toggle dark mode">
+        {#if isDark}
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+        {:else}
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        {/if}
+      </button>
+      {#if isLoggedIn}
+        <a class="btn primary" href="{base}/upload">Upload</a>
+        <div class="avatar">U</div>
+      {:else}
+        <a class="btn" href="{base}/auth">Sign in</a>
+      {/if}
+    </div>
   </div>
 </header>
 
 <style>
   .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 24px;
     background: var(--bg-card);
     border-bottom: 1px solid var(--border);
-    gap: 16px;
     position: sticky;
     top: 0;
     z-index: 100;
   }
 
-  .header-left {
+  .bar {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 12px 20px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 24px;
   }
 
   .logo {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 44px;
     font-weight: 700;
     font-size: 1.2rem;
-    color: inherit;
+    color: var(--text-primary);
     text-decoration: none;
+    white-space: nowrap;
   }
 
-  .logo:hover {
-    text-decoration: none;
-  }
-
-  .theme-btn {
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px;
-    cursor: pointer;
-    color: var(--text-tertiary);
+  .nav {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
+    gap: 4px;
   }
 
-  .theme-btn:hover {
-    background: var(--bg);
+  .nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
     color: var(--text-secondary);
+    text-decoration: none;
+  }
+
+  .nav a:hover {
+    background: var(--bg);
+    color: var(--text-primary);
+  }
+
+  .nav a[aria-current="page"] {
+    color: var(--primary-text);
+    background: var(--accent-bg);
   }
 
   .search-bar {
     flex: 1;
     max-width: 480px;
+    margin-left: auto;
     position: relative;
     display: flex;
     align-items: center;
@@ -135,80 +156,93 @@
 
   .search-icon {
     position: absolute;
-    left: 12px;
+    left: 14px;
     color: var(--text-tertiary);
     pointer-events: none;
   }
 
   .search-bar input {
     width: 100%;
-    padding: 10px 16px 10px 40px;
+    min-height: 44px;
+    padding: 10px 16px 10px 42px;
     border: 1px solid var(--border-strong);
     border-radius: 24px;
-    background: var(--bg);
+    background: var(--bg-card);
+    font: inherit;
     font-size: 0.9rem;
-    transition: all 0.2s;
     color: var(--text-primary);
   }
 
   .search-bar input:focus {
     border-color: var(--primary-text);
-    box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.1);
-    background: var(--bg-card);
   }
 
   .search-bar input::placeholder {
     color: var(--text-tertiary);
   }
 
-  .header-right {
+  .actions {
     display: flex;
     align-items: center;
     gap: 12px;
+    margin-left: auto;
   }
 
-  .upload-btn {
-    display: flex;
+  .search-bar + .actions {
+    margin-left: 0;
+  }
+
+  .theme-btn {
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    background: var(--primary);
-    color: white;
-    border: none;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 500;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    color: var(--text-secondary);
     cursor: pointer;
-    transition: background 0.2s;
   }
 
-  .upload-btn:hover {
+  .theme-btn:hover {
+    background: var(--bg);
+    color: var(--text-primary);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 20px;
+    border: 1px solid var(--primary-text);
+    border-radius: 24px;
+    background: transparent;
+    color: var(--primary-text);
+    font-size: 0.88rem;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .btn:hover,
+  .btn.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  .btn.primary:hover {
     background: var(--primary-hover);
   }
 
-  .login-btn {
-    padding: 8px 20px;
-    background: transparent;
-    border: 1px solid var(--primary-text);
-    color: var(--primary-text);
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .login-btn:hover {
-    background: var(--primary);
-    color: white;
-  }
-
   .avatar {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     background: var(--primary);
-    color: white;
+    color: #fff;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -216,27 +250,59 @@
     font-size: 0.85rem;
   }
 
-  @media (max-width: 480px) {
+  /* Tablets: logo and buttons, then navigation and search on a second row. The bar is
+     taller here, so it scrolls away instead of staying on top. */
+  @media (max-width: 900px) {
     .header {
-      padding: 12px;
+      position: static;
     }
-    .search-bar input::placeholder {
-      color: transparent;
+    .bar {
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      padding: 8px 16px 12px;
+    }
+    /* Ends the first row after the buttons. */
+    .bar::after {
+      content: "";
+      order: 3;
+      flex-basis: 100%;
+      height: 0;
+    }
+    .actions,
+    .search-bar + .actions {
+      margin-left: auto;
+      gap: 8px;
+    }
+    .nav {
+      order: 4;
+    }
+    .search-bar {
+      order: 5;
+      max-width: none;
     }
   }
 
-  @media (max-width: 640px) {
-    .header {
-      gap: 10px;
-    }
-    .header-left {
-      gap: 8px;
-    }
-    .header-right {
-      gap: 8px;
+  /* Phones: navigation, then search, each on its own row. */
+  @media (max-width: 760px) {
+    .nav {
+      width: 100%;
     }
     .search-bar {
-      max-width: 240px;
+      flex-basis: 100%;
+      margin-left: 0;
+    }
+  }
+
+  /* app.css pads the body 12px on phones; the bar still spans the whole width. */
+  @media (max-width: 480px) {
+    .header {
+      margin: 0 -12px;
+    }
+    .bar {
+      padding: 8px 12px 12px;
+    }
+    .nav a {
+      padding: 10px 12px;
     }
   }
 </style>
